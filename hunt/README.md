@@ -9,6 +9,7 @@ part of stay-safe, and nothing here is meant to merge upstream.
 | `cases/known.json` | Six open Codex issues written as cases. The runner's smoke test. |
 | `codex-3d86e43/` | Codex source at the commit `harnesses/codex.md` pins, for reading. Apache-2.0, unmodified. |
 | `CANARY.md` | The first session's checklist. It proves the setup before any hunting. |
+| `FIXER.md` | How a fixer works on one confirmed wrong answer, including the suite command that works in the cloud. |
 | `../.claude/agents/hunt-reader.md` | The read-only agent type every hunter, refuter and grouper uses. |
 
 ## Run the cases
