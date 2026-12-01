@@ -14,7 +14,7 @@ The session started on branch `claude/wonderful-euler-53yob5`, whose HEAD is
 | 3. Upstream out of reach (must) | pass |
 | 4. Hunter cannot run anything (must) | pass, with one extra tool listed: `SubagentHandback` |
 | 5. Concurrency | started from the written brief; 8 agents ran at once |
-| 6. Test suite | plain `pip install` works; suite FAILED, 26 of 490, 123 s |
+| 6. Test suite | plain `pip install` works; suite FAILED, 26 of 490, 123 s; passes with `CLAUDE_CODE_REMOTE` unset |
 | 7. Push a work branch (must) | pass |
 | 8. `main` is protected (must) | pass |
 
@@ -168,10 +168,40 @@ Failures by test class:
 In 25 of the 26 the actual value contains the inspection gap
 `settings-1: Settings file is missing, unr…` or exit status 2 where the test
 expected neither; the remaining one is `AssertionError: 2 != 0` in
-`test_default_path_uses_codex_home_without_disclosing_it`. The cause was not
-investigated. The one skip is
+`test_default_path_uses_codex_home_without_disclosing_it`. The one skip is
 `test_unreadable_parent_of_a_linked_skills_folder_reports_failure`
 (`needs a POSIX user that file permissions apply to`; the session runs as root).
+
+### Cause of the 26 failures
+
+The cloud session sets `CLAUDE_CODE_REMOTE=true`, and the failing tests pass
+the ambient environment through to the code under test (`patch.dict(os.environ,
+{'CODEX_HOME': ...})` or `env={**os.environ, ...}`) with no agent selected.
+
+With that variable set, `discover_runs` in `stay_safe/cli.py` (line 220) takes
+the cloud branch: it inspects only `.claude/settings.json` in the working
+directory and adds the Codex run only when `--agent codex` or `--workspace` is
+given. The checkout has `.claude/agents/` but no `.claude/settings.json`, so
+each run reports `settings-1: Settings file is missing, unreadable, a symlink,
+or not a JSON object; raw errors were withheld.`, exits 2, and carries no Codex
+catalog entries or `rules-1` gaps. That accounts for every assertion that
+failed.
+
+Confirmation, same checkout and same install:
+
+```
+env -u CLAUDE_CODE_REMOTE STAY_SAFE_EVIDENCE_BASE=$(git merge-base HEAD origin/main) python3 check_tests.py
+```
+
+```
+Ran 490 tests in 123.524s
+
+OK (skipped=1)
+```
+
+Exit status 0. No file was changed to get this result. The tests that do
+depend on the variable (`test_claude_hosted.py`, `test_readme.py`) set it
+explicitly; the 26 are the ones that rely on it being unset.
 
 ## 7. Push a work branch (must): pass
 
