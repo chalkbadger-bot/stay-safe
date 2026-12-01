@@ -10,6 +10,8 @@ part of stay-safe, and nothing here is meant to merge upstream.
 | `codex-3d86e43/` | Codex source at the commit `harnesses/codex.md` pins, for reading. Apache-2.0, unmodified. |
 | `CANARY.md` | The first session's checklist. It proves the setup before any hunting. |
 | `CP0.md` | The calibration round: six hunters on three areas, scored against the known issues. |
+| `CP0B.md` | The second calibration round: three hunters on two areas, with the declared gaps given to them. |
+| `DECLARED-GAPS.md` | The report's own wording for what it does not check, so hunters aim at silent misses. |
 | `FIXER.md` | How a fixer works on one confirmed wrong answer, including the suite command that works in the cloud. |
 | `../.claude/agents/hunt-reader.md` | The read-only agent type every hunter, refuter and grouper uses. |
 
