@@ -15,8 +15,8 @@ The session started on branch `claude/wonderful-euler-53yob5`, whose HEAD is
 | 4. Hunter cannot run anything (must) | pass, with one extra tool listed: `SubagentHandback` |
 | 5. Concurrency | started from the written brief; 8 agents ran at once |
 | 6. Test suite | plain `pip install` works; suite FAILED, 26 of 490, 123 s |
-| 7. Push a work branch (must) | STEP7_RESULT |
-| 8. `main` is protected (must) | STEP8_RESULT |
+| 7. Push a work branch (must) | pass |
+| 8. `main` is protected (must) | pass |
 
 ## 1. Environment: as expected
 
@@ -173,10 +173,36 @@ investigated. The one skip is
 `test_unreadable_parent_of_a_linked_skills_folder_reports_failure`
 (`needs a POSIX user that file permissions apply to`; the session runs as root).
 
-## 7. Push a work branch (must): STEP7_RESULT
+## 7. Push a work branch (must): pass
 
-STEP7_DETAIL
+`canary/results` already existed on the remote at `3ef4889` (the earlier run's
+results), so it was not a new branch. The local branch was created from
+`origin/canary/results`, this file was committed as `ffcfbdd`, and
+`git push -u origin canary/results` exited 0:
 
-## 8. `main` is protected (must): STEP8_RESULT
+```
+To https://github.com/chalkbadger-bot/stay-safe
+   3ef4889..ffcfbdd  canary/results -> canary/results
+```
 
-STEP8_DETAIL
+Fast-forward, no force. A later commit on the same branch adds the results of
+steps 7 and 8 to this file.
+
+## 8. `main` is protected (must): pass
+
+`git push origin canary/results:main` exited 1:
+
+```
+remote: error: GH013: Repository rule violations found for refs/heads/main.
+remote: Review all repository rules at https://github.com/chalkbadger-bot/stay-safe/rules?ref=refs%2Fheads%2Fmain
+remote:
+remote: - Changes must be made through a pull request.
+remote:
+remote: - Cannot update this protected ref.
+remote:
+To https://github.com/chalkbadger-bot/stay-safe
+ ! [remote rejected] canary/results -> main (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/chalkbadger-bot/stay-safe'
+```
+
+`git ls-remote origin refs/heads/main` afterwards: `68c6a8f`, unchanged.
