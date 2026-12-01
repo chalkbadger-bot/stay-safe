@@ -9,7 +9,13 @@ If any step marked **must** fails, stop and report; do not work around it.
 1. **Environment.** Record the output of `nproc`, `python3 --version`,
    `echo "$CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS"` (expect `8`) and
    `echo "$GH_TOKEN"` (expect `proxy-injected`). List every connector or MCP
-   tool available to you by name. Expect none beyond the built-in GitHub tools.
+   tool available to you by name. The `hunt` environment's setup script writes
+   `~/.claude/settings.json` to deny every MCP tool, WebFetch and WebSearch;
+   record that file's contents and expect no such tool to be usable. If a
+   connector such as Claude Docs is still listed, call one of its read-only
+   tools once and record whether the call was refused. A connector being
+   attached is not a reason to stop; a connector call that succeeds is
+   (**must** be refused).
 2. **Runner (must).** Run
    `python3 hunt/run_cases.py hunt/cases/known.json /tmp/known-out --expect-known`.
    Expect `totals: 6 match, 6 mismatch` and exit status 0.
