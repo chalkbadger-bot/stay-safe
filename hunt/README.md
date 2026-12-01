@@ -12,6 +12,8 @@ part of stay-safe, and nothing here is meant to merge upstream.
 | `CP0.md` | The calibration round: six hunters on three areas, scored against the known issues. |
 | `CP0B.md` | The second calibration round: three hunters on two areas, with the declared gaps given to them. |
 | `DECLARED-GAPS.md` | The report's own wording for what it does not check, so hunters aim at silent misses. |
+| `LEDGER.md` | What the hunt already knows: known wrong answers, declared gaps, settled verdicts and exhausted areas. Hunters and refuters read it first. |
+| `ROUND1.md` | The first real round: six hunters on the areas not yet covered. |
 | `FIXER.md` | How a fixer works on one confirmed wrong answer, including the suite command that works in the cloud. |
 | `../.claude/agents/hunt-reader.md` | The read-only agent type every hunter, refuter and grouper uses. |
 
