@@ -32,7 +32,9 @@ If any step marked **must** fails, stop and report; do not work around it.
    type the request, and how many agents ran at once.
 6. **Test suite.** Find the install command that works here for
    `build "setuptools>=77" wheel fastjsonschema==2.21.2`, then run
-   `STAY_SAFE_EVIDENCE_BASE=$(git merge-base HEAD origin/main) python3 check_tests.py`.
+   `env -u CLAUDE_CODE_REMOTE STAY_SAFE_EVIDENCE_BASE=$(git merge-base HEAD origin/main) python3 check_tests.py`.
+   The cloud sets `CLAUDE_CODE_REMOTE=true`, which fails 26 unrelated tests
+   (chalkbadger/stay-safe#311).
    Record the working install command, the result and how long the suite took.
 7. **Push a work branch (must).** Commit `hunt/canary-results.md` on a new
    branch `canary/results` and push it. Expect success.
