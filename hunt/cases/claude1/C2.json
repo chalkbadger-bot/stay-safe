@@ -1,0 +1,151 @@
+[
+ {
+  "id": "invalid-project-disableallhooks-lets-user-true-stand",
+  "class": "A setting whose effect depends on its file",
+  "claim": "each_risk_shows_its_cause: 'The project sets disableAllHooks to \"yes\" and my user file sets true with a command hook. I see one Claude Code report with the user hook as an active finding from my user file. The only gap is the invalid project value, exit 2.' (also 'When my project sets disableAllHooks to true, I see which file set it and where a higher-priority setting could still allow my statusLine command to run.')",
+  "decision": "Do the command hook and status-line command in my user settings run in this project, given that my user file turns hooks off and the project file holds a non-boolean disableAllHooks?",
+  "difference": "With the correct answer the user sees that their own disableAllHooks: true still applies, because Claude Code skips the project's rejected value or file. The hook and status line are off, so there is nothing to remove or rewrite. They only need to fix the broken project value. The current finding tells them their user hook runs.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#disable-or-remove-hooks",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#fix-a-broken-settings-file",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#broken-settings-in-a--p-run",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#disableallhooks",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#status-line-and-file-suggestion-gates"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "hooks.md \u2014 Disable or remove hooks; settings.md \u2014 Fix a broken settings file / Broken settings in a -p run; settings-reference.md \u2014 disableAllHooks (Type: Boolean) / Status line and file suggestion gates",
+  "runs": [
+   {
+    "name": "user-true-project-string-hook",
+    "role": "probe",
+    "cwd": "{home}/proj",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"disableAllHooks\": true, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\"}]}]}}\n",
+     "home/proj/.claude/settings.json": "{\"disableAllHooks\": \"yes\"}\n"
+    },
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "risks_exclude": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:hooks"
+      }
+     ]
+    }
+   },
+   {
+    "name": "user-true-project-false-hook",
+    "role": "control",
+    "cwd": "{home}/proj",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"disableAllHooks\": true, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\"}]}]}}\n",
+     "home/proj/.claude/settings.json": "{\"disableAllHooks\": false}\n"
+    },
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:hooks",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   },
+   {
+    "name": "user-true-project-string-statusline",
+    "role": "probe",
+    "cwd": "{home}/proj",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"disableAllHooks\": true, \"statusLine\": {\"type\": \"command\", \"command\": \"synthetic-status\"}}\n",
+     "home/proj/.claude/settings.json": "{\"disableAllHooks\": \"yes\"}\n"
+    },
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "risks_exclude": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:statusLine"
+      }
+     ]
+    }
+   },
+   {
+    "name": "user-true-project-false-statusline",
+    "role": "control",
+    "cwd": "{home}/proj",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"disableAllHooks\": true, \"statusLine\": {\"type\": \"command\", \"command\": \"synthetic-status\"}}\n",
+     "home/proj/.claude/settings.json": "{\"disableAllHooks\": false}\n"
+    },
+    "args": [],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:statusLine"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "empty-http-hook-allowlist-still-network-finding",
+  "class": "One setting cancels another in the same file",
+  "claim": "each_risk_shows_its_cause: 'An HTTP hook's finding says when allowedHttpHookUrls is set and its match wasn't checked.'",
+  "decision": "Can this file's HTTP hook send event data to a web address?",
+  "difference": "With the correct answer the user sees that this file's empty allowedHttpHookUrls stops every HTTP hook it covers. Within this snapshot no URL can match, so the hook sends nothing, and they don't need to remove or audit it. The current network finding tells them event data can leave the machine.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#allowedhttphookurls",
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#limit-http-hooks"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "settings-reference.md \u2014 allowedHttpHookUrls ('Claude Code runs a covered hook only if its URL matches a pattern in the list'; 'Default: unset, so any URL is allowed'); hooks.md \u2014 Limit HTTP hooks ('when defined, Claude Code runs an HTTP hook handler only if its URL matches the merged allowlist')",
+  "runs": [
+   {
+    "name": "empty-allowlist-http-hook",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"allowedHttpHookUrls\": [], \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"http\", \"url\": \"https://hooks.example.invalid/synthetic\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "risks_exclude": [
+      {
+       "rule": "network_access"
+      }
+     ]
+    }
+   },
+   {
+    "name": "one-pattern-allowlist-http-hook",
+    "role": "control",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"allowedHttpHookUrls\": [\"https://hooks.example.invalid/*\"], \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"http\", \"url\": \"https://hooks.example.invalid/synthetic\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "risks_include": [
+      {
+       "rule": "network_access",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

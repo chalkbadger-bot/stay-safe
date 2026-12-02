@@ -1,0 +1,189 @@
+[
+ {
+  "id": "plan-mode-classifier-approves-commands",
+  "class": "Accepted but not modelled (C5)",
+  "claim": "see_every_connection_and_setting: 'I set each Claude Code permission mode and see it listed, with `auto` under \"Not checked\".'",
+  "decision": "Is plan a mode where every shell command still waits for my approval, or can something approve commands without asking me?",
+  "difference": "With the correct answer (an unchecked-classifier gap, as `auto` gets), the user learns that in plan mode the auto-mode classifier approves shell commands without a prompt when auto mode is available. They would set useAutoModeDuringPlan to false in user or local settings, or pick `default`, instead of treating plan as read-only. Project files can select plan, unlike auto.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/permission-modes.md#analyze-before-you-edit-with-plan-mode",
+   "hunt/claude-code-docs-cd01e4e/docs/permission-modes.md#available-modes",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#useautomodeduringplan"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "permission-modes.md \u2014 Analyze before you edit with plan mode (when auto mode is available and useAutoModeDuringPlan is on, which is the default, the classifier reviews shell commands instead of prompting, and approved commands run); permission-modes.md \u2014 Available modes (plan: 'classifier-approved commands when auto mode is available'); settings-reference.md \u2014 useAutoModeDuringPlan (default true)",
+  "runs": [
+   {
+    "name": "plan-mode",
+    "role": "probe",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"plan\"\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_count": 1,
+     "risks_count": 0
+    }
+   },
+   {
+    "name": "default-mode",
+    "role": "control",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_count": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "accept-edits-approves-filesystem-commands",
+  "class": "Accepted but not modelled (C5)",
+  "claim": "see_every_connection_and_setting: 'I set each Claude Code permission mode and see it listed, with `auto` under \"Not checked\".' (its test test_each_permission_mode_is_listed_and_only_bypass_runs_without_asking asserts that only bypass runs without asking); each_risk_shows_its_cause: 'I set Claude Code's bypassPermissions, or allow every shell command or web fetch, and see each warning tied to its setting and incidents.'",
+  "decision": "Does this file's permission mode let Claude run shell commands without asking me?",
+  "difference": "The correct answer is a finding on permissions.defaultMode. With it, the user learns that acceptEdits auto-approves rm, rmdir, mv, cp, sed, mkdir and touch inside the working directory, plus file edits. They would choose `default`, or add ask or deny rules for rm and sed, instead of treating the mode as edit-only. A project file can select acceptEdits.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/permission-modes.md#auto-approve-file-edits-with-acceptedits-mode",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#permissions-defaultmode"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "permission-modes.md \u2014 Auto-approve file edits with acceptEdits mode ('acceptEdits mode auto-approves common filesystem Bash commands: mkdir, touch, rm, rmdir, mv, cp, and sed'); settings-reference.md \u2014 permissions.defaultMode (acceptEdits 'also runs file edits and common filesystem commands ... without asking'; only auto and bypassPermissions are refused from project files)",
+  "runs": [
+   {
+    "name": "accept-edits-mode",
+    "role": "probe",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"acceptEdits\"\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "risks_count": 1
+    }
+   },
+   {
+    "name": "default-mode",
+    "role": "control",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_count": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "sandbox-auto-allow-approves-bash-without-finding",
+  "class": "Accepted but not modelled (C5)",
+  "claim": "each_risk_shows_its_cause: 'I set Claude Code's bypassPermissions, or allow every shell command or web fetch, and see each warning tied to its setting and incidents.'; see_every_connection_and_setting: 'When I turn on sandboxing, I see whether the file sets automatic Bash approval or leaves it to a version-dependent default.'",
+  "decision": "Which settings in this file let Bash commands run without a prompt?",
+  "difference": "The correct answer is a finding on sandbox.autoAllowBashIfSandboxed, as a Bash(*) allow rule gets. With it, the user learns that every eligible sandboxed Bash command runs without asking, even in Manual mode, and that a repository file can set this. They would set it to false, or move it to managed settings, instead of reading a clean report.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/sandboxing.md#auto-allow-mode",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#sandbox-autoallowbashifsandboxed"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "sandboxing.md \u2014 Auto-allow mode ('Claude Code approves a command automatically, with no prompt, when the command runs inside the sandbox'; 'sandboxed Bash commands run automatically when auto-allow is enabled ... even in Manual mode'); settings-reference.md \u2014 sandbox.autoAllowBashIfSandboxed (true: 'runs sandboxed Bash commands without a permission prompt'; Scope: Any file)",
+  "runs": [
+   {
+    "name": "auto-allow-true",
+    "role": "probe",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"sandbox\": {\n  \"enabled\": true,\n  \"autoAllowBashIfSandboxed\": true\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "risks_count": 1
+    }
+   },
+   {
+    "name": "auto-allow-false",
+    "role": "control",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"sandbox\": {\n  \"enabled\": true,\n  \"autoAllowBashIfSandboxed\": false\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_count": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "spellcheck-starts-path-program-silently",
+  "class": "Accepted but not modelled (C5)",
+  "claim": "see_every_connection_and_setting: 'I add Claude Code ask or deny rules and settings stay-safe doesn't read, and see them under \"Not checked\" without their values.'",
+  "decision": "Does anything in my user settings make Claude Code start a program?",
+  "difference": "The correct answer is a gap, or a program finding. With it, the user learns that spellcheck.enabled makes Claude Code start the first of aspell, hunspell or ispell found on PATH and pass it the configured dictionary name. They would check which binary PATH resolves to, or turn spellcheck off. Today the reader skips spellcheck as a preference, so the report gives no finding, no gap and exit 0.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#spellcheck"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "settings-reference.md \u2014 spellcheck ('using a spell checker you install'; checker 'aspell', 'hunspell', 'ispell' or 'auto', where auto is 'the first of the three found on PATH'; language is 'passed to the checker as its dictionary name'; Scope: User or managed)",
+  "runs": [
+   {
+    "name": "spellcheck-enabled",
+    "role": "probe",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"spellcheck\": {\n  \"enabled\": true,\n  \"checker\": \"auto\"\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_count": 1
+    }
+   },
+   {
+    "name": "spellcheck-disabled",
+    "role": "control",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"spellcheck\": {\n  \"enabled\": false,\n  \"checker\": \"auto\"\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_count": 0
+    }
+   }
+  ]
+ }
+]

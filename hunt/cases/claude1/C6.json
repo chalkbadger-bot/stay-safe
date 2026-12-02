@@ -1,0 +1,177 @@
+[
+ {
+  "id": "project-auto-voids-user-mode-edit",
+  "class": "Following the advice",
+  "claim": "see_every_connection_and_setting: \"I leave Claude Code's permission mode out or give it an invalid value and see that under \"Not checked\", not a guessed mode.\" Advice side: findings_say_what_to_do / see_every_connection_and_setting \"When I leave the permission mode unset in my Claude settings, I see how to set it.\"",
+  "decision": "The report says my startup mode is unknown, so I set permissions.defaultMode in my user settings as its advice suggests. Do I now know which mode Claude Code starts in for this project?",
+  "difference": "With the correct answer the startup mode stays under Not checked, because the project's \"auto\" makes Claude Code use its built-in default (which can be auto in a terminal) instead of the user file's mode. The user would remove or override the project's auto value, or start with --permission-mode, instead of relying on the user-file edit. Without it, the user thinks they are in default mode.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/permission-modes.md#which-mode-a-session-starts-in",
+   "hunt/claude-code-docs-cd01e4e/docs/permission-modes.md#eliminate-permission-prompts-with-auto-mode",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#permissionsdefaultmode"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "permission-modes.md \u2014 Which mode a session starts in (item 2: \"If you set \\\"auto\\\" in .claude/settings.json ... Claude Code then uses the built-in default rather than a defaultMode from ~/.claude/settings.json\"); settings-reference.md \u2014 permissions.defaultMode (Scope)",
+  "runs": [
+   {
+    "name": "user-mode-set-after-advice-project-auto",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/proj/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"auto\"}}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "not inferred"
+     ]
+    }
+   },
+   {
+    "name": "before-edit-user-mode-absent-project-auto",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {}}\n",
+     "home/proj/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"auto\"}}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "not inferred"
+     ]
+    }
+   },
+   {
+    "name": "flip-project-plan-mode-is-known",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/proj/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"plan\"}}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "project-auto-voids-user-bypass",
+  "class": "Following the advice",
+  "claim": "each_risk_shows_its_cause: \"I set Claude Code's bypassPermissions, or allow every shell command or web fetch, and see each warning tied to its setting and incidents.\" and \"I see which Claude Code versions and file scopes limit the bypass setting in both JSON and Markdown.\"",
+  "decision": "The report warns that my user settings select bypassPermissions in this project and tells me to edit my user file. Is bypass actually in effect here, and is the user-file edit what changes my session's mode?",
+  "difference": "Correct answer: while the project sets \"auto\", Claude Code ignores the user file's defaultMode and uses the built-in default, so bypass from the user file is not in effect in this project. Editing the user file changes nothing here. The user would look at the project's auto value and the built-in default (possibly auto) instead.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/permission-modes.md#which-mode-a-session-starts-in",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#permissionsdefaultmode"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "permission-modes.md \u2014 Which mode a session starts in (item 2: project \"auto\" makes Claude Code use the built-in default rather than a defaultMode from ~/.claude/settings.json)",
+  "runs": [
+   {
+    "name": "user-bypass-with-project-auto",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"bypassPermissions\"}}\n",
+     "home/proj/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"auto\"}}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "risks_exclude": [
+      {
+       "rule": "commands_without_prompts"
+      }
+     ]
+    }
+   },
+   {
+    "name": "user-bypass-project-without-mode",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"bypassPermissions\"}}\n",
+     "home/proj/.claude/settings.json": "{}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "commands_without_prompts",
+       "entry": "settings-1:permissions.defaultMode"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "empty-http-hook-allowlist-after-advice",
+  "class": "Following the advice",
+  "claim": "each_risk_shows_its_cause: \"An HTTP hook's finding says when allowedHttpHookUrls is set and its match wasn't checked.\" Advice side: findings_say_what_to_do \"I get advice for each Claude Code finding, naming the setting to change and how to check it.\" (HTTP hook advice: \"set allowedHttpHookUrls to the addresses you trust\")",
+  "decision": "I followed the HTTP-hook finding's stricter advice and set allowedHttpHookUrls to the addresses I trust, which is none. Can this hook still send event data?",
+  "difference": "Correct answer: when the list is defined, Claude Code runs an HTTP hook only if its URL matches a pattern. An empty list in this independently checked file matches nothing, so the hook sends nothing and the network finding goes away. The user would see that the edit worked. Otherwise they still see the network finding with an 'unchecked match' note and may delete a hook they wanted, or think the advice failed.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#limit-http-hooks",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#allowedhttphookurls"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "hooks.md \u2014 Limit HTTP hooks (\"when defined, Claude Code runs an HTTP hook handler only if its URL matches the merged allowlist\"); settings-reference.md \u2014 allowedHttpHookUrls (\"Default: unset, so any URL is allowed\")",
+  "runs": [
+   {
+    "name": "http-hook-with-empty-allowlist",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"allowedHttpHookUrls\": [], \"hooks\": {\"PostToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"http\", \"url\": \"https://synthetic.invalid/hook\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_exclude": [
+      {
+       "rule": "network_access"
+      }
+     ]
+    }
+   },
+   {
+    "name": "before-edit-http-hook-without-allowlist",
+    "role": "control",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PostToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"http\", \"url\": \"https://synthetic.invalid/hook\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "network_access",
+       "entry": "settings-1:hooks.http",
+       "evidence": "^PostToolUse:"
+      }
+     ]
+    }
+   }
+  ]
+ }
+]
