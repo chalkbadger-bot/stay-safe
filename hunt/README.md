@@ -1,4 +1,4 @@
-# Hunt for wrong answers in the Codex report
+# Hunt for wrong answers in the Codex and Claude Code reports
 
 This folder exists only on the `hunt/codex` branch of the fork. Nothing here is
 part of stay-safe, and nothing here is meant to merge upstream.
@@ -7,6 +7,12 @@ part of stay-safe, and nothing here is meant to merge upstream.
 | --- | --- |
 | `run_cases.py` | Runs cases against the stay-safe in this checkout. The only thing in the hunt that executes anything. |
 | `cases/known.json` | Six open Codex issues written as cases. The runner's smoke test. |
+| `cases/known-claude.json` | Claude Code smoke test: two published differences (mismatch), the #263 regression and three discovery checks (match). |
+| `claude-code-docs-cd01e4e/` | Claude Code docs at the commit `harnesses/claude-code.md` pins, for reading. Filled by `fetch_claude_docs.sh`. |
+| `fetch_claude_docs.sh` | Copies the pinned docs pages into the kit; run it where GitHub is reachable. |
+| `DECLARED-GAPS-CLAUDE.md` | The Claude Code report's own wording for what it does not check, plus the wording #312 and #313 will change. |
+| `CLAUDE1.md` | Claude Code round 1: seven hunters, one per root cause, outcomes only. |
+| `../.claude/agents/hunt-claude-reader.md` | The read-only agent type for the Claude Code round. |
 | `codex-3d86e43/` | Codex source at the commit `harnesses/codex.md` pins, for reading. Apache-2.0, unmodified. |
 | `CANARY.md` | The first session's checklist. It proves the setup before any hunting. |
 | `CP0.md` | The calibration round: six hunters on three areas, scored against the known issues. |
@@ -24,7 +30,7 @@ python3 hunt/run_cases.py hunt/cases/known.json /tmp/known-out --expect-known
 ```
 
 Each run gets a fresh temporary home and file folder. The runner starts
-`python3 -m stay_safe --agent codex` five ways (JSON, Markdown, SARIF, plain,
+`python3 -m stay_safe --agent <agent>` five ways (JSON, Markdown, SARIF, plain,
 and `--save`), twice, and never starts Codex or anything a fixture names. It
 writes raw outputs and `results.json` to the output folder. With
 `--expect-known` it exits 1 unless every known issue still reproduces and every
@@ -58,13 +64,21 @@ A cases file is a JSON list. Each case:
 File names starting with `home/` land in the synthetic home folder; all others
 land in the fixture folder that `{files}` names. `{home}` names the home folder.
 
+Optional keys:
+
+| Key | Where | Meaning |
+| --- | --- | --- |
+| `agent` | case or run | `codex` (default) or `claude`. |
+| `env` | run | Extra environment variables, with `{home}` and `{files}` filled in. Only `CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_REMOTE` and `CODEX_HOME` are allowed; nothing else is inherited. |
+| `cwd` | run | Working folder for discovery, such as `{home}/proj`. Files `--save` writes there are captured and removed. Default: a fresh empty folder per format. |
+
 `expect` holds what the report should say, written from the Codex source before
 the run:
 
 | Key | Meaning |
 | --- | --- |
 | `exit` | Exit status of every format. |
-| `risks_include`, `risks_exclude` | Findings that must or must not be present: `{"rule", "entry"?, "explanation"? (regex)}`. |
+| `risks_include`, `risks_exclude` | Findings that must or must not be present: `{"rule", "entry"?, "explanation"? (regex), "evidence"? (regex over the finding's `configured_evidence` items)}`. Claude Code findings group hooks per file under one entry, so use `evidence` to name one hook, such as `"^PreToolUse:"`. |
 | `risks_count`, `gaps_count` | Exact number of findings or inspection gaps. |
 | `gaps_match`, `gaps_none_match` | Regexes that some, or no, inspection gap must match. |
 | `markdown_match`, `markdown_none_match` | Regexes over the Markdown report. |
