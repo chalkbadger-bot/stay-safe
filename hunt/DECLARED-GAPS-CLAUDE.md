@@ -10,6 +10,7 @@ gets the outcome wrong.
 ## Inspection gaps (each makes the run exit 2)
 
 - "Settings outside reader coverage were not evaluated: …" for top-level settings the reader does not read.
+- "permissions contains fields outside reader coverage; their values were withheld." and "sandbox contains fields outside reader coverage; their values were withheld." for keys under `permissions` or `sandbox` the reader does not read (for example `disableBypassPermissionsMode`).
 - "permissions.defaultMode is absent; Claude Code's built-in mode depends on how it starts and its version, so it was not inferred."
 - "Settings file was not found. The built-in permission mode depends on how Claude Code starts and its version, so it was not inferred."
 - "permissions.defaultMode is unsupported or invalid; its value was withheld."

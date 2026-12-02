@@ -54,15 +54,37 @@ brief says so:
 - Settings and combinations Codex rejects.
 - Saved approvals.
 
-## Not yet hunted
+## Hunted in round 1 (was "not yet hunted")
 
-- Whether each risk's conditions are right: approval policy with sandbox mode,
-  tool approval inherited from defaults, hooks and notify programs.
-- Settings that start a program or open a connection and that the reader
-  neither reports nor lists as unchecked.
-- Planted private values in every output format.
-- The workspace and profile claims.
-- Following the advice, with the declared gaps in hand.
+Risk conditions, programs and connections the reader misses, planted private
+values, workspace and profiles, and following the advice. Results are in
+`hunt/round1-results.md` on `round1/results`; filed wrong answers are below.
+
+## Known wrong answers filed after round 1 (2026-12-02)
+
+Same rule: a case showing one of these behaviours is already known. Probe
+cases are in `hunt/cases/regression.json`; causes in `hunt/ROOT-CAUSES.md`.
+
+- **Same-file interactions not modelled:** the `commands_without_prompts`
+  text says the sandbox applies under `danger-full-access` (W1); `cached` web
+  search goes live under `danger-full-access` (W6); a disabled or configured
+  `[mcp_servers.codex_apps]` is treated as an ordinary server (W3, W4).
+- **File-layer rules incomplete:** a `profile` line in a project file hides
+  its `.codex` write grant (W8); `notify`, `model_providers` and `otel` are
+  evaluated in project files though Codex removes them; skills in
+  `~/.agents/skills` are not checked (W7).
+- **Fields accepted but not modelled:** `environment_id` on an MCP server
+  (W5).
+- **Advice for a missing setting:** a missing `sandbox_mode` or
+  `approval_policy` gets advice that can loosen Codex's default (W2).
+- **More #254 variants:** `cwd`, `args`, `env` or `env_vars` on an HTTP MCP
+  server; `startup_timeout_sec = -1`; `approval_policy = "untrusted"` (gap,
+  but not "cannot load").
+
+## Status after the list check
+
+Finding for Codex is complete. Every root cause's finite list was checked;
+see `hunt/ROOT-CAUSES.md`.
 
 # Claude Code
 
@@ -84,8 +106,24 @@ From `harnesses/claude-code.md` "What changed" (docs `161fdcb` to `cd01e4e`):
 - **`PreSkillShellCommand`** and its handler types, as listed there.
 - The five "Other changes affecting the interpretation of a report" listed there.
 
-Add newer Claude Code issues from the upstream tracker here before the round
-(the cloud session cannot read the tracker).
+Filed after Claude Code round 1 (2026-12-02), probe cases in
+`hunt/cases/regression.json`:
+
+- **Local settings file missed outside the start folder.** Started in a git
+  subfolder or a worktree, discovery doesn't look for
+  `.claude/settings.local.json` at the repository root or the main checkout.
+- **A project `auto` clears the built-in-mode gap** when the user file sets a
+  mode.
+
+Already judged in round 1 (do not re-argue): an empty `allowedHttpHookUrls`
+with an HTTP hook keeps its network finding (correct); `autoAllowBashIfSandboxed`
+is listed, not a finding (correct); `spellcheck.enabled` is a preference
+(correct); project `bypassPermissions` keeps a finding with a version caveat
+(correct by design).
+
+Unverified, needing a live Claude Code run: hook handler fields with bad types
+or values (`shell`, `headers`, `allowedEnvVars`, `if`, `statusMessage`, an
+unknown key) and an empty `allowedHttpHookUrls` with an HTTP hook.
 
 ## Fixed (regression only)
 
@@ -97,6 +135,9 @@ Add newer Claude Code issues from the upstream tracker here before the round
 Everything in `hunt/DECLARED-GAPS-CLAUDE.md`, including its section on
 wording that #312 and #313 will change.
 
-## Not yet hunted
+## Status
 
-All of the Claude Code report.
+Round 1, its list check and a private-values check are done; see
+`hunt/ROOT-CAUSES.md`. Not yet hunted: how findings describe what each hook
+can do (#292), Desktop SSH commands and helper commands beyond the private-
+values check.

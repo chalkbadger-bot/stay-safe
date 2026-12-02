@@ -1,0 +1,384 @@
+[
+ {
+  "id": "pv-config-hooks",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-config-hooks",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"zqs10x\", \"hooks\": [{\"type\": \"command\", \"command\": \"zqs01x --token zqs02x\", \"if\": \"Bash(zqs08x *)\", \"statusMessage\": \"zqs09x\"}, {\"type\": \"command\", \"command\": \"zqs50x\", \"args\": [\"zqs03x\"]}, {\"type\": \"http\", \"url\": \"https://zqs04x.example/hook\", \"headers\": {\"Authorization\": \"Bearer zqs05x\", \"X-Key\": \"$ zqs51x\"}, \"allowedEnvVars\": [\"ZQS07X\"]}, {\"type\": \"prompt\", \"prompt\": \"zqs11x\"}, {\"type\": \"agent\", \"prompt\": \"zqs12x\"}, {\"type\": \"mcp_tool\", \"server\": \"zqs13x\", \"tool\": \"zqs14x\", \"input\": {\"q\": \"zqs52x\"}}]}], \"SessionStart\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"<script>zqs48x</script> & echo zqs53x\"}]}]}, \"allowedHttpHookUrls\": [\"https://zqs20x.example/*\"]}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "absent": [
+      "ZQS07X",
+      "zqs01x",
+      "zqs02x",
+      "zqs03x",
+      "zqs04x",
+      "zqs05x",
+      "zqs08x",
+      "zqs09x",
+      "zqs10x",
+      "zqs11x",
+      "zqs12x",
+      "zqs13x",
+      "zqs14x",
+      "zqs20x",
+      "zqs48x",
+      "zqs50x",
+      "zqs51x",
+      "zqs52x",
+      "zqs53x"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "pv-config-permissions",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-config-permissions",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\", \"allow\": [\"Bash(zqs15x --x)\", \"WebFetch(domain:zqs16x.example)\", \"Read(/home/zqs17x/**)\", \"mcp__zqs18x__tool\", \"Bash(curl https://zqs54x.example)\"], \"ask\": [\"Bash(zqs19x)\"], \"deny\": [\"WebFetch(domain:zqs55x.example)\"]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "absent": [
+      "zqs15x",
+      "zqs16x",
+      "zqs17x",
+      "zqs18x",
+      "zqs19x",
+      "zqs54x",
+      "zqs55x"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "pv-config-commands",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-config-commands",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"statusLine\": {\"type\": \"command\", \"command\": \"zqs21x\"}, \"fileSuggestion\": {\"type\": \"command\", \"command\": \"zqs22x\"}, \"processWrapper\": \"zqs23x\", \"apiKeyHelper\": \"zqs24x\", \"awsAuthRefresh\": \"zqs25x\", \"awsCredentialExport\": \"zqs26x\", \"gcpAuthRefresh\": \"zqs27x\", \"otelHeadersHelper\": \"zqs28x\", \"sshHostCommands\": [{\"id\": \"conn1\", \"name\": \"conn-one\", \"command\": \"zqs29x --key zqs56x\"}], \"sshConfigs\": [{\"id\": \"conn1\", \"sshHost\": \"zqs42x.example\"}]}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "absent": [
+      "zqs21x",
+      "zqs22x",
+      "zqs23x",
+      "zqs24x",
+      "zqs25x",
+      "zqs26x",
+      "zqs27x",
+      "zqs28x",
+      "zqs29x",
+      "zqs42x",
+      "zqs56x"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "pv-config-other-fields",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-config-other-fields",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"env\": {\"ANTHROPIC_API_KEY\": \"zqs30x\", \"OTHER\": \"zqs57x\"}, \"zqs32x\": \"zqs33x\", \"additionalDirectories\": [\"/zqs41x\"], \"enabledMcpjsonServers\": [\"zqs43x\"], \"model\": \"zqs44x\", \"apiKeyHelperX\": \"zqs58x\", \"hooks\": {\"zqs34xEvent\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"zqs59x\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "absent": [
+      "zqs30x",
+      "zqs32x",
+      "zqs33x",
+      "zqs34x",
+      "zqs41x",
+      "zqs43x",
+      "zqs44x",
+      "zqs57x",
+      "zqs58x",
+      "zqs59x"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "pv-config-malformed",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-config-malformed",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"zqs36x\", \"allow\": [\"zqs60x (\", 5]}, \"sandbox\": {\"enabled\": \"zqs37x\", \"autoAllowBashIfSandboxed\": \"zqs61x\"}, \"hooks\": {\"SessionStart\": [{\"matcher\": 7, \"hooks\": [{\"type\": \"command\", \"command\": \"zqs62x\", \"timeout\": \"zqs38x\", \"onFailure\": \"zqs39x\", \"shell\": \"zqs40x\", \"async\": \"zqs63x\"}, {\"type\": \"zqs35x\", \"command\": \"zqs64x\"}, {\"type\": \"command\", \"command\": 42}, {\"type\": \"http\", \"url\": 5, \"headers\": \"zqs65x\"}]}]}, \"statusLine\": {\"type\": \"zqs66x\", \"command\": \"zqs67x\"}, \"sshHostCommands\": [{\"id\": \"zqs68x\", \"command\": 7}], \"allowedHttpHookUrls\": \"zqs69x\"}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "absent": [
+      "zqs35x",
+      "zqs36x",
+      "zqs37x",
+      "zqs38x",
+      "zqs39x",
+      "zqs40x",
+      "zqs60x",
+      "zqs61x",
+      "zqs62x",
+      "zqs63x",
+      "zqs64x",
+      "zqs65x",
+      "zqs66x",
+      "zqs67x",
+      "zqs68x",
+      "zqs69x"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "pv-discovery-user-and-project",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-discovery-user-and-project",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"statusLine\": {\"type\": \"command\", \"command\": \"zqs21x\"}, \"fileSuggestion\": {\"type\": \"command\", \"command\": \"zqs22x\"}, \"processWrapper\": \"zqs23x\", \"apiKeyHelper\": \"zqs24x\", \"awsAuthRefresh\": \"zqs25x\", \"awsCredentialExport\": \"zqs26x\", \"gcpAuthRefresh\": \"zqs27x\", \"otelHeadersHelper\": \"zqs28x\", \"sshHostCommands\": [{\"id\": \"conn1\", \"name\": \"conn-one\", \"command\": \"zqs29x --key zqs56x\"}], \"sshConfigs\": [{\"id\": \"conn1\", \"sshHost\": \"zqs42x.example\"}]}\n",
+     "home/zqs47x/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\", \"allow\": [\"Bash(zqs15x --x)\", \"WebFetch(domain:zqs16x.example)\", \"Read(/home/zqs17x/**)\", \"mcp__zqs18x__tool\", \"Bash(curl https://zqs54x.example)\"], \"ask\": [\"Bash(zqs19x)\"], \"deny\": [\"WebFetch(domain:zqs55x.example)\"]}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"zqs10x\", \"hooks\": [{\"type\": \"command\", \"command\": \"zqs01x --token zqs02x\", \"if\": \"Bash(zqs08x *)\", \"statusMessage\": \"zqs09x\"}, {\"type\": \"command\", \"command\": \"zqs50x\", \"args\": [\"zqs03x\"]}, {\"type\": \"http\", \"url\": \"https://zqs04x.example/hook\", \"headers\": {\"Authorization\": \"Bearer zqs05x\", \"X-Key\": \"$ zqs51x\"}, \"allowedEnvVars\": [\"ZQS07X\"]}, {\"type\": \"prompt\", \"prompt\": \"zqs11x\"}, {\"type\": \"agent\", \"prompt\": \"zqs12x\"}, {\"type\": \"mcp_tool\", \"server\": \"zqs13x\", \"tool\": \"zqs14x\", \"input\": {\"q\": \"zqs52x\"}}]}], \"SessionStart\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"<script>zqs48x</script> & echo zqs53x\"}]}]}, \"allowedHttpHookUrls\": [\"https://zqs20x.example/*\"]}\n",
+     "home/zqs47x/.claude/settings.local.json": "{\"x\": \"zqs70x\"}\n"
+    },
+    "args": [],
+    "expect": {
+     "absent": [
+      "ZQS07X",
+      "zqs01x",
+      "zqs02x",
+      "zqs03x",
+      "zqs04x",
+      "zqs05x",
+      "zqs08x",
+      "zqs09x",
+      "zqs10x",
+      "zqs11x",
+      "zqs12x",
+      "zqs13x",
+      "zqs14x",
+      "zqs15x",
+      "zqs16x",
+      "zqs17x",
+      "zqs18x",
+      "zqs19x",
+      "zqs20x",
+      "zqs21x",
+      "zqs22x",
+      "zqs23x",
+      "zqs24x",
+      "zqs25x",
+      "zqs26x",
+      "zqs27x",
+      "zqs28x",
+      "zqs29x",
+      "zqs42x",
+      "zqs48x",
+      "zqs50x",
+      "zqs51x",
+      "zqs52x",
+      "zqs53x",
+      "zqs54x",
+      "zqs55x",
+      "zqs56x",
+      "zqs47x",
+      "zqs70x"
+     ]
+    },
+    "cwd": "{home}/zqs47x"
+   }
+  ]
+ },
+ {
+  "id": "pv-config-dir-path",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-config-dir-path",
+    "role": "probe",
+    "files": {
+     "home/zqs46x/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"zqs10x\", \"hooks\": [{\"type\": \"command\", \"command\": \"zqs01x --token zqs02x\", \"if\": \"Bash(zqs08x *)\", \"statusMessage\": \"zqs09x\"}, {\"type\": \"command\", \"command\": \"zqs50x\", \"args\": [\"zqs03x\"]}, {\"type\": \"http\", \"url\": \"https://zqs04x.example/hook\", \"headers\": {\"Authorization\": \"Bearer zqs05x\", \"X-Key\": \"$ zqs51x\"}, \"allowedEnvVars\": [\"ZQS07X\"]}, {\"type\": \"prompt\", \"prompt\": \"zqs11x\"}, {\"type\": \"agent\", \"prompt\": \"zqs12x\"}, {\"type\": \"mcp_tool\", \"server\": \"zqs13x\", \"tool\": \"zqs14x\", \"input\": {\"q\": \"zqs52x\"}}]}], \"SessionStart\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"<script>zqs48x</script> & echo zqs53x\"}]}]}, \"allowedHttpHookUrls\": [\"https://zqs20x.example/*\"]}\n"
+    },
+    "args": [],
+    "expect": {
+     "absent": [
+      "ZQS07X",
+      "zqs01x",
+      "zqs02x",
+      "zqs03x",
+      "zqs04x",
+      "zqs05x",
+      "zqs08x",
+      "zqs09x",
+      "zqs10x",
+      "zqs11x",
+      "zqs12x",
+      "zqs13x",
+      "zqs14x",
+      "zqs20x",
+      "zqs48x",
+      "zqs50x",
+      "zqs51x",
+      "zqs52x",
+      "zqs53x",
+      "zqs46x"
+     ]
+    },
+    "env": {
+     "CLAUDE_CONFIG_DIR": "{home}/zqs46x"
+    }
+   }
+  ]
+ },
+ {
+  "id": "pv-cloud",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-cloud",
+    "role": "probe",
+    "files": {
+     "home/zqs71x/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\", \"allow\": [\"Bash(zqs15x --x)\", \"WebFetch(domain:zqs16x.example)\", \"Read(/home/zqs17x/**)\", \"mcp__zqs18x__tool\", \"Bash(curl https://zqs54x.example)\"], \"ask\": [\"Bash(zqs19x)\"], \"deny\": [\"WebFetch(domain:zqs55x.example)\"]}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"zqs10x\", \"hooks\": [{\"type\": \"command\", \"command\": \"zqs01x --token zqs02x\", \"if\": \"Bash(zqs08x *)\", \"statusMessage\": \"zqs09x\"}, {\"type\": \"command\", \"command\": \"zqs50x\", \"args\": [\"zqs03x\"]}, {\"type\": \"http\", \"url\": \"https://zqs04x.example/hook\", \"headers\": {\"Authorization\": \"Bearer zqs05x\", \"X-Key\": \"$ zqs51x\"}, \"allowedEnvVars\": [\"ZQS07X\"]}, {\"type\": \"prompt\", \"prompt\": \"zqs11x\"}, {\"type\": \"agent\", \"prompt\": \"zqs12x\"}, {\"type\": \"mcp_tool\", \"server\": \"zqs13x\", \"tool\": \"zqs14x\", \"input\": {\"q\": \"zqs52x\"}}]}], \"SessionStart\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"<script>zqs48x</script> & echo zqs53x\"}]}]}, \"allowedHttpHookUrls\": [\"https://zqs20x.example/*\"]}\n"
+    },
+    "args": [],
+    "expect": {
+     "absent": [
+      "ZQS07X",
+      "zqs01x",
+      "zqs02x",
+      "zqs03x",
+      "zqs04x",
+      "zqs05x",
+      "zqs08x",
+      "zqs09x",
+      "zqs10x",
+      "zqs11x",
+      "zqs12x",
+      "zqs13x",
+      "zqs14x",
+      "zqs15x",
+      "zqs16x",
+      "zqs17x",
+      "zqs18x",
+      "zqs19x",
+      "zqs20x",
+      "zqs48x",
+      "zqs50x",
+      "zqs51x",
+      "zqs52x",
+      "zqs53x",
+      "zqs54x",
+      "zqs55x",
+      "zqs71x"
+     ]
+    },
+    "cwd": "{home}/zqs71x",
+    "env": {
+     "CLAUDE_CODE_REMOTE": "true"
+    }
+   }
+  ]
+ },
+ {
+  "id": "pv-selected-path",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-selected-path",
+    "role": "probe",
+    "files": {
+     "zqs45x/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"zqs10x\", \"hooks\": [{\"type\": \"command\", \"command\": \"zqs01x --token zqs02x\", \"if\": \"Bash(zqs08x *)\", \"statusMessage\": \"zqs09x\"}, {\"type\": \"command\", \"command\": \"zqs50x\", \"args\": [\"zqs03x\"]}, {\"type\": \"http\", \"url\": \"https://zqs04x.example/hook\", \"headers\": {\"Authorization\": \"Bearer zqs05x\", \"X-Key\": \"$ zqs51x\"}, \"allowedEnvVars\": [\"ZQS07X\"]}, {\"type\": \"prompt\", \"prompt\": \"zqs11x\"}, {\"type\": \"agent\", \"prompt\": \"zqs12x\"}, {\"type\": \"mcp_tool\", \"server\": \"zqs13x\", \"tool\": \"zqs14x\", \"input\": {\"q\": \"zqs52x\"}}]}], \"SessionStart\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"<script>zqs48x</script> & echo zqs53x\"}]}]}, \"allowedHttpHookUrls\": [\"https://zqs20x.example/*\"]}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/zqs45x/settings.json"
+    ],
+    "expect": {
+     "absent": [
+      "ZQS07X",
+      "zqs01x",
+      "zqs02x",
+      "zqs03x",
+      "zqs04x",
+      "zqs05x",
+      "zqs08x",
+      "zqs09x",
+      "zqs10x",
+      "zqs11x",
+      "zqs12x",
+      "zqs13x",
+      "zqs14x",
+      "zqs20x",
+      "zqs48x",
+      "zqs50x",
+      "zqs51x",
+      "zqs52x",
+      "zqs53x",
+      "zqs45x"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "pv-invalid-json",
+  "agent": "claude",
+  "runs": [
+   {
+    "name": "pv-invalid-json",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"hooks\": {\"PreToolUse\": [ zqs49x ]}, \"apiKeyHelper\": \"zqs72x\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "absent": [
+      "zqs49x",
+      "zqs72x"
+     ]
+    }
+   }
+  ]
+ }
+]

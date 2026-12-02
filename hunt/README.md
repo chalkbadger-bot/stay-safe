@@ -7,6 +7,10 @@ part of stay-safe, and nothing here is meant to merge upstream.
 | --- | --- |
 | `run_cases.py` | Runs cases against the stay-safe in this checkout. The only thing in the hunt that executes anything. |
 | `cases/known.json` | Six open Codex issues written as cases. The runner's smoke test. |
+| `cases/regression.json` | Probe cases for every wrong answer filed after the Codex and Claude Code rounds. Each probe mismatches until its fix lands. |
+| `cases/privacy-claude.json` | Planted private values across the Claude Code report; every run must match. |
+| `ROOT-CAUSES.md` | Root causes found by the hunt, their instances and the list checks. |
+| `HANDOFF-CLAUDE.md` | The handoff that started the Claude Code hunt. |
 | `cases/known-claude.json` | Claude Code smoke test: two published differences (mismatch), the #263 regression and three discovery checks (match). |
 | `claude-code-docs-cd01e4e/` | Claude Code docs at the commit `harnesses/claude-code.md` pins, for reading. Filled by `fetch_claude_docs.sh`. |
 | `fetch_claude_docs.sh` | Copies the pinned docs pages into the kit; run it where GitHub is reachable. |
@@ -35,6 +39,23 @@ and `--save`), twice, and never starts Codex or anything a fixture names. It
 writes raw outputs and `results.json` to the output folder. With
 `--expect-known` it exits 1 unless every known issue still reproduces and every
 control matches.
+
+## Regression check
+
+```sh
+env -u CLAUDE_CODE_REMOTE python3 hunt/run_cases.py hunt/cases/regression.json /tmp/reg-out --expect-known
+env -u CLAUDE_CODE_REMOTE python3 hunt/run_cases.py hunt/cases/privacy-claude.json /tmp/privacy-out
+```
+
+With `--expect-known`, the regression run exits 1 and prints `PROBLEM … did
+not reproduce` once a fix lands: that case's probe now matches. Confirm the
+fix, then move the case's expectation into the fixed set (or drop
+`known_issue`) so it guards against a regression. A control that stops
+matching means stay-safe changed underneath the case. The privacy run must
+show every case matching.
+
+The probes test the outcome each filed issue proposes. W3 and W4 check only
+the new gap, since the issue keeps the findings.
 
 ## Case format
 
