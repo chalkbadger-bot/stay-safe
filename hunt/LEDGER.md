@@ -63,3 +63,40 @@ brief says so:
 - Planted private values in every output format.
 - The workspace and profile claims.
 - Following the advice, with the declared gaps in hand.
+
+# Claude Code
+
+Read this section for the Claude Code round. Nothing above applies to Claude
+Code except the general rules on entries describing behaviours.
+
+## Known wrong answers or differences (published, not yet fixed)
+
+From `harnesses/claude-code.md` "What changed" (docs `161fdcb` to `cd01e4e`):
+
+- **Hooks on `SubagentStart` and `SubagentStop` for the built-in `web-fetch`
+  agent.** Claude Code runs them only from managed settings; a hook in user
+  settings gets a program finding. (smoke test `known-web-fetch-subagent-hooks`)
+- **A broken settings file in a `-p` run.** A field error such as a string
+  `cleanupPeriodDays` can make Claude Code skip the whole file; the report
+  gives findings from it with no gap. (smoke test
+  `known-broken-file-in-print-run`) Other field errors that skip the file are
+  the same behaviour.
+- **`PreSkillShellCommand`** and its handler types, as listed there.
+- The five "Other changes affecting the interpretation of a report" listed there.
+
+Add newer Claude Code issues from the upstream tracker here before the round
+(the cloud session cannot read the tracker).
+
+## Fixed (regression only)
+
+- Malformed hook fields (`timeout`, `async`, `asyncRewake`, `onFailure`,
+  `matcher`) are named as gaps (#263). Hook decision effects (#292).
+
+## Declared gaps
+
+Everything in `hunt/DECLARED-GAPS-CLAUDE.md`, including its section on
+wording that #312 and #313 will change.
+
+## Not yet hunted
+
+All of the Claude Code report.

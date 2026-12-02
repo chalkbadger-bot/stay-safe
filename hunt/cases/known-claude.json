@@ -1,0 +1,205 @@
+[
+ {
+  "id": "known-broken-file-in-print-run",
+  "agent": "claude",
+  "known_issue": "harnesses/claude-code.md#what-changed (broken settings file in a -p run)",
+  "class": "A file Claude Code skips",
+  "claim": "see_every_connection_and_setting",
+  "decision": "Does this user settings file's hook run?",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/ (settings validation; see harnesses/claude-code.md What changed)"
+  ],
+  "runs": [
+   {
+    "name": "string-cleanup-period",
+    "role": "probe",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"cleanupPeriodDays\": \"30\",\n \"hooks\": {\n  \"PreToolUse\": [\n   {\n    \"matcher\": \"Bash\",\n    \"hooks\": [\n     {\n      \"type\": \"command\",\n      \"command\": \"synthetic-cmd\"\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "risks_exclude": [
+      {
+       "rule": "configured_program"
+      }
+     ]
+    }
+   },
+   {
+    "name": "numeric-cleanup-period",
+    "role": "control",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"cleanupPeriodDays\": 30,\n \"hooks\": {\n  \"PreToolUse\": [\n   {\n    \"matcher\": \"Bash\",\n    \"hooks\": [\n     {\n      \"type\": \"command\",\n      \"command\": \"synthetic-cmd\"\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:hooks",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "known-web-fetch-subagent-hooks",
+  "agent": "claude",
+  "known_issue": "harnesses/claude-code.md#what-changed (SubagentStart and SubagentStop for web-fetch)",
+  "class": "A setting whose effect depends on its file",
+  "claim": "each_risk_shows_its_cause",
+  "decision": "Does this user-settings hook run for the web-fetch subagent?",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/ (hooks: built-in web-fetch agent runs these events only from managed settings)"
+  ],
+  "runs": [
+   {
+    "name": "user-hook-on-web-fetch",
+    "role": "probe",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"hooks\": {\n  \"SubagentStart\": [\n   {\n    \"matcher\": \"web-fetch\",\n    \"hooks\": [\n     {\n      \"type\": \"command\",\n      \"command\": \"synthetic-cmd\"\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "risks_exclude": [
+      {
+       "rule": "configured_program"
+      }
+     ]
+    }
+   },
+   {
+    "name": "user-hook-on-other-agent",
+    "role": "control",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"hooks\": {\n  \"SubagentStart\": [\n   {\n    \"matcher\": \"general-purpose\",\n    \"hooks\": [\n     {\n      \"type\": \"command\",\n      \"command\": \"synthetic-cmd\"\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "evidence": "^SubagentStart:"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "regression-263-invalid-timeout",
+  "agent": "claude",
+  "class": "regression",
+  "claim": "invalid_hook_settings_say_what_to_fix",
+  "decision": "Which hook field must I fix?",
+  "source": [
+   "harnesses/claude-code.md (Malformed hook fields in Claude Code 2.1.333)"
+  ],
+  "runs": [
+   {
+    "name": "negative-timeout",
+    "role": "control",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"hooks\": {\n  \"SessionStart\": [\n   {\n    \"hooks\": [\n     {\n      \"type\": \"command\",\n      \"command\": \"synthetic-cmd\",\n      \"timeout\": -1\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "timeout under hooks\\.SessionStart"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "runner-discovery-layers",
+  "agent": "claude",
+  "class": "runner check",
+  "claim": "check_every_installed_agent",
+  "decision": "Does the runner lay out user and project files for discovery?",
+  "source": [],
+  "runs": [
+   {
+    "name": "user-and-project-files",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n }\n}\n",
+     "home/proj/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"hooks\": {\n  \"PreToolUse\": [\n   {\n    \"matcher\": \"Bash\",\n    \"hooks\": [\n     {\n      \"type\": \"command\",\n      \"command\": \"synthetic-cmd\"\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-2:hooks"
+      }
+     ]
+    }
+   },
+   {
+    "name": "config-dir-override",
+    "role": "control",
+    "files": {
+     "home/alt/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"hooks\": {\n  \"PreToolUse\": [\n   {\n    \"matcher\": \"Bash\",\n    \"hooks\": [\n     {\n      \"type\": \"command\",\n      \"command\": \"synthetic-cmd\"\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "env": {
+     "CLAUDE_CONFIG_DIR": "{home}/alt"
+    },
+    "args": [],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:hooks"
+      }
+     ]
+    }
+   },
+   {
+    "name": "cloud-session-reads-project-file",
+    "role": "control",
+    "files": {
+     "home/proj/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"hooks\": {\n  \"PreToolUse\": [\n   {\n    \"matcher\": \"Bash\",\n    \"hooks\": [\n     {\n      \"type\": \"command\",\n      \"command\": \"synthetic-cmd\"\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "cwd": "{home}/proj",
+    "env": {
+     "CLAUDE_CODE_REMOTE": "true"
+    },
+    "args": [],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:hooks"
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

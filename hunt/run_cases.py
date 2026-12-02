@@ -31,18 +31,33 @@ def lay_out(root, files):
         target.write_text(content, encoding='utf-8')
 
 
-def invoke(root, label, args, extra):
-    work = root / f'work-{label}'
-    work.mkdir()
-    filled = [arg.replace('{files}', str(root / 'files')).replace('{home}', str(root / 'home'))
-              for arg in args]
+ALLOWED_ENV = {'CLAUDE_CONFIG_DIR', 'CLAUDE_CODE_REMOTE', 'CODEX_HOME'}
+
+
+def fill(text, root):
+    return text.replace('{files}', str(root / 'files')).replace('{home}', str(root / 'home'))
+
+
+def invoke(root, label, run, agent, extra):
+    filled = [fill(arg, root) for arg in run.get('args', [])]
     environment = {
         'HOME': str(root / 'home'),
         'PATH': os.defpath,
         'PYTHONPATH': str(REPO),
         'LANG': 'C.UTF-8',
     }
-    command = [sys.executable, '-m', 'stay_safe', '--agent', 'codex', *filled, *extra]
+    for name, value in run.get('env', {}).items():
+        if name not in ALLOWED_ENV:
+            raise ValueError(f'environment variable not allowed in a case: {name}')
+        environment[name] = fill(value, root)
+    if run.get('cwd'):
+        work = Path(fill(run['cwd'], root))
+        work.mkdir(parents=True, exist_ok=True)
+    else:
+        work = root / f'work-{label}'
+        work.mkdir()
+    before = {path.name for path in work.iterdir()}
+    command = [sys.executable, '-m', 'stay_safe', '--agent', agent, *filled, *extra]
     try:
         done = subprocess.run(command, cwd=work, env=environment, capture_output=True,
                               timeout=TIMEOUT)
@@ -50,8 +65,10 @@ def invoke(root, label, args, extra):
                   'stderr': done.stderr.decode('utf-8', 'replace')}
     except subprocess.TimeoutExpired:
         result = {'exit': None, 'stdout': '', 'stderr': f'timed out after {TIMEOUT}s'}
-    result['saved'] = {path.name: path.read_text(encoding='utf-8', errors='replace')
-                       for path in sorted(work.iterdir()) if path.is_file()}
+    new = sorted(path for path in work.iterdir() if path.is_file() and path.name not in before)
+    result['saved'] = {path.name: path.read_text(encoding='utf-8', errors='replace') for path in new}
+    for path in new:
+        path.unlink()
     return result
 
 
@@ -60,13 +77,13 @@ def scrub(result, root):
     return text.replace(str(root), '<root>')
 
 
-def observe(run):
+def observe(run, agent):
     outputs = []
     for _ in range(2):
         with tempfile.TemporaryDirectory(prefix='hunt-') as folder:
             root = Path(folder).resolve()
             lay_out(root, run.get('files', {}))
-            observed = {label: invoke(root, label, run.get('args', []), extra)
+            observed = {label: invoke(root, label, run, agent, extra)
                         for label, extra in FORMATS.items()}
             outputs.append((observed, {label: scrub(result, root) for label, result in observed.items()}))
     first, second = outputs
@@ -80,6 +97,9 @@ def matches_risk(risk, wanted):
     if 'entry' in wanted and risk.get('entry') != wanted['entry']:
         return False
     if 'explanation' in wanted and not re.search(wanted['explanation'], risk.get('explanation', '')):
+        return False
+    if 'evidence' in wanted and not any(re.search(wanted['evidence'], item)
+                                        for item in risk.get('configured_evidence', [])):
         return False
     return True
 
@@ -172,7 +192,8 @@ def main():
     problems = []
     for case in cases:
         for run in case['runs']:
-            observed, unstable = observe(run)
+            agent = run.get('agent', case.get('agent', 'codex'))
+            observed, unstable = observe(run, agent)
             failures, summary = check(run.get('expect', {}), observed)
             if unstable:
                 failures.append('unstable: two identical runs differed in ' + ', '.join(unstable))
@@ -180,7 +201,7 @@ def main():
             status = 'mismatch' if failures else 'match'
             results.append({
                 'case': case['id'], 'run': run['name'], 'role': run.get('role', 'probe'),
-                'claim': case.get('claim'), 'class': case.get('class'),
+                'agent': agent, 'claim': case.get('claim'), 'class': case.get('class'),
                 'known_issue': case.get('known_issue'), 'status': status,
                 'signature': signature(failures), 'failures': failures, 'observed': summary,
             })
