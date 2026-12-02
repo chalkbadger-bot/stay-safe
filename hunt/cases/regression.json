@@ -1,0 +1,901 @@
+[
+ {
+  "id": "reg-W1-full-access-finding-text-says-sandbox-still-applies",
+  "agent": "codex",
+  "known_issue": "filed upstream: Codex: JSON and SARIF say the sandbox still applies under danger-full-access",
+  "runs": [
+   {
+    "name": "never-full-access",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"never\"\nsandbox_mode = \"danger-full-access\"\nshell_environment_policy.inherit = \"none\"\n\n[features]\napps = false\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "commands_without_prompts",
+       "entry": "config-1:approval_policy"
+      }
+     ],
+     "risks_exclude": [
+      {
+       "rule": "commands_without_prompts",
+       "explanation": "(?i)sandbox still applies"
+      }
+     ]
+    }
+   },
+   {
+    "name": "on-request-full-access",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"danger-full-access\"\nshell_environment_policy.inherit = \"none\"\n\n[features]\napps = false\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "commands_without_prompts",
+       "entry": "config-1:approval_policy"
+      }
+     ],
+     "risks_exclude": [
+      {
+       "rule": "commands_without_prompts",
+       "explanation": "(?i)sandbox still applies"
+      }
+     ]
+    }
+   },
+   {
+    "name": "never-workspace-write",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"never\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n\n[features]\napps = false\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "commands_without_prompts",
+       "entry": "config-1:approval_policy",
+       "explanation": "(?i)sandbox still applies"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-W2-never-without-sandbox-advice-suggests-workspace-write",
+  "agent": "codex",
+  "known_issue": "filed upstream: Codex: advice for a missing sandbox_mode or approval_policy can loosen defaults",
+  "runs": [
+   {
+    "name": "never-no-sandbox-line",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"never\"\nshell_environment_policy.inherit = \"none\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "sandbox_mode is absent"
+     ],
+     "risks_include": [
+      {
+       "rule": "commands_without_prompts",
+       "entry": "config-1:approval_policy"
+      }
+     ],
+     "markdown_none_match": [
+      "on-request.{0,8}with .{0,2}sandbox_mode = .{0,2}workspace-write",
+      "set .{0,2}approval_policy = .{0,2}on-request.{0,3} and .{0,2}sandbox_mode = .{0,2}workspace-write"
+     ]
+    }
+   },
+   {
+    "name": "never-with-read-only-line",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"never\"\nsandbox_mode = \"read-only\"\nshell_environment_policy.inherit = \"none\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "commands_without_prompts",
+       "entry": "config-1:approval_policy"
+      }
+     ],
+     "markdown_match": [
+      "keep .{0,2}sandbox_mode = .{0,2}read-only"
+     ],
+     "markdown_none_match": [
+      "on-request.{0,8}with .{0,2}sandbox_mode = .{0,2}workspace-write"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-W3-codex-apps-name-disabled-turns-off-apps",
+  "agent": "codex",
+  "known_issue": "filed upstream: Codex: [mcp_servers.codex_apps] treated as an ordinary server (Apps off switch)",
+  "runs": [
+   {
+    "name": "codex-apps-server-disabled",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n\n[mcp_servers.codex_apps]\nurl = \"https://example.invalid/mcp\"\nenabled = false\n\n[apps.alpha]\ndefault_tools_approval_mode = \"approve\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "codex_apps"
+     ]
+    },
+    "note": "The filed issue keeps the findings and adds a gap naming the reserved name; the probe checks the gap only."
+   },
+   {
+    "name": "other-server-name-disabled",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n\n[mcp_servers.helper]\nurl = \"https://example.invalid/mcp\"\nenabled = false\n\n[apps.alpha]\ndefault_tools_approval_mode = \"approve\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "automatic_tools",
+       "entry": "config-1:apps.alpha"
+      },
+      {
+       "rule": "destructive_tools",
+       "entry": "config-1:apps.alpha"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-W4-codex-apps-name-config-server-never-runs",
+  "agent": "codex",
+  "known_issue": "filed upstream: Codex: [mcp_servers.codex_apps] treated as an ordinary server (config server never runs)",
+  "runs": [
+   {
+    "name": "codex-apps-stdio-command",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n\n[mcp_servers.codex_apps]\ncommand = \"helper-bin\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "codex_apps"
+     ]
+    },
+    "note": "The filed issue keeps the findings and adds a gap naming the reserved name; the probe checks the gap only."
+   },
+   {
+    "name": "other-name-stdio-command",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n\n[mcp_servers.helper]\ncommand = \"helper-bin\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "config-1:mcp_servers.helper"
+      }
+     ]
+    }
+   },
+   {
+    "name": "codex-apps-http-approve",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n\n[mcp_servers.codex_apps]\nurl = \"https://example.invalid/mcp\"\ndefault_tools_approval_mode = \"approve\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "codex_apps"
+     ]
+    },
+    "note": "The filed issue keeps the findings and adds a gap naming the reserved name; the probe checks the gap only."
+   },
+   {
+    "name": "other-name-http-approve",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n\n[mcp_servers.helper]\nurl = \"https://example.invalid/mcp\"\ndefault_tools_approval_mode = \"approve\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "automatic_tools",
+       "entry": "config-1:mcp_servers.helper"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-W5-mcp-environment-id-moves-where-program-starts",
+  "agent": "codex",
+  "known_issue": "filed upstream: Codex: environment_id server reported as starting on your computer",
+  "runs": [
+   {
+    "name": "stdio-server-in-named-environment",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n\n[mcp_servers.remote_tool]\ncommand = \"helper-bin\"\nenvironment_id = \"devbox\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "gaps_match": [
+      "environment_id"
+     ]
+    }
+   },
+   {
+    "name": "stdio-server-default-environment",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n\n[mcp_servers.remote_tool]\ncommand = \"helper-bin\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "config-1:mcp_servers.remote_tool"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-W6-full-access-cached-search-goes-live",
+  "agent": "codex",
+  "known_issue": "filed upstream: Codex: cached web search goes live under danger-full-access",
+  "runs": [
+   {
+    "name": "probe-cached-with-full-access",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"danger-full-access\"\nweb_search = \"cached\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "markdown_match": [
+      "(?is)cached.{0,200}\\blive\\b|\\blive\\b.{0,200}cached"
+     ]
+    }
+   },
+   {
+    "name": "control-cached-with-workspace-write",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nweb_search = \"cached\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "markdown_none_match": [
+      "(?is)cached.{0,200}\\blive\\b|\\blive\\b.{0,200}cached"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-W7-agents-skills-folder-not-listed",
+  "agent": "codex",
+  "known_issue": "filed upstream: Codex: ~/.agents/skills not checked",
+  "runs": [
+   {
+    "name": "probe-skill-in-home-agents-skills",
+    "role": "probe",
+    "files": {
+     "home/.codex/config.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n",
+     "home/.agents/skills/demo/SKILL.md": "---\nname: demo\ndescription: Synthetic demo skill.\n---\nSynthetic body.\n"
+    },
+    "args": [],
+    "expect": {
+     "gaps_match": [
+      "(?i)skills"
+     ]
+    }
+   },
+   {
+    "name": "control-same-file-outside-skills-root",
+    "role": "control",
+    "files": {
+     "home/.codex/config.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n",
+     "home/.agents/notskills/demo/SKILL.md": "---\nname: demo\ndescription: Synthetic demo skill.\n---\nSynthetic body.\n"
+    },
+    "args": [],
+    "expect": {
+     "gaps_none_match": [
+      "(?i)skills"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-W8-legacy-profile-line-in-project-file-hides-the-direct-grant",
+  "agent": "codex",
+  "known_issue": "filed upstream: Codex: profile line in a project file hides its .codex write grant",
+  "runs": [
+   {
+    "name": "probe-project-file-with-profile-line",
+    "role": "probe",
+    "files": {
+     "home/proj/.codex/config.toml": "approval_policy=\"on-request\"\nsandbox_mode=\"workspace-write\"\nshell_environment_policy.inherit=\"none\"\nprofile=\"work\"\n[sandbox_workspace_write]\nwritable_roots=[\"~/proj/.codex\"]\n"
+    },
+    "args": [
+     "--config",
+     "{home}/proj/.codex/config.toml",
+     "--workspace",
+     "{home}/proj"
+    ],
+    "expect": {
+     "exit": 2,
+     "risks_include": [
+      {
+       "rule": "writable_project_settings",
+       "entry": "config-1:sandbox_workspace_write.writable_roots"
+      }
+     ],
+     "risks_count": 1
+    }
+   },
+   {
+    "name": "control-same-project-file-without-profile-line",
+    "role": "control",
+    "files": {
+     "home/proj/.codex/config.toml": "approval_policy=\"on-request\"\nsandbox_mode=\"workspace-write\"\nshell_environment_policy.inherit=\"none\"\n[sandbox_workspace_write]\nwritable_roots=[\"~/proj/.codex\"]\n"
+    },
+    "args": [
+     "--config",
+     "{home}/proj/.codex/config.toml",
+     "--workspace",
+     "{home}/proj"
+    ],
+    "expect": {
+     "exit": 2,
+     "risks_include": [
+      {
+       "rule": "writable_project_settings",
+       "entry": "config-1:sandbox_workspace_write.writable_roots"
+      }
+     ],
+     "risks_count": 1
+    }
+   },
+   {
+    "name": "control-same-text-as-user-config-codex-refuses-to-load",
+    "role": "control",
+    "files": {
+     "home/.codex/config.toml": "approval_policy=\"on-request\"\nsandbox_mode=\"workspace-write\"\nshell_environment_policy.inherit=\"none\"\nprofile=\"work\"\n[sandbox_workspace_write]\nwritable_roots=[\"~/proj/.codex\"]\n",
+     "home/proj/.codex/marker.txt": "x\n"
+    },
+    "args": [
+     "--workspace",
+     "{home}/proj"
+    ],
+    "expect": {
+     "exit": 2,
+     "risks_exclude": [
+      {
+       "rule": "writable_project_settings"
+      }
+     ],
+     "gaps_match": [
+      "(?i)top-level profile"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-project-file-notify",
+  "agent": "codex",
+  "known_issue": "filed upstream: Codex: notify, model_providers and otel evaluated in project files",
+  "runs": [
+   {
+    "name": "notify-in-project-file",
+    "role": "probe",
+    "files": {
+     "home/proj/.codex/config.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\nnotify = [\"synthetic-cmd\", \"x\"]\n"
+    },
+    "args": [
+     "--config",
+     "{home}/proj/.codex/config.toml",
+     "--workspace",
+     "{home}/proj"
+    ],
+    "expect": {
+     "risks_exclude": [
+      {
+       "rule": "configured_program",
+       "entry": "config-1:notify"
+      }
+     ]
+    }
+   },
+   {
+    "name": "notify-in-user-config",
+    "role": "control",
+    "files": {
+     "home/.codex/config.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\nnotify = [\"synthetic-cmd\", \"x\"]\n"
+    },
+    "args": [
+     "--config",
+     "{home}/.codex/config.toml"
+    ],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "config-1:notify"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-254-http-cwd",
+  "agent": "codex",
+  "known_issue": "chalkbadger/stay-safe#254 (comment: HTTP transport fields)",
+  "runs": [
+   {
+    "name": "http-with-cwd",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\nurl = \"https://example.invalid/mcp\"\ncwd = \"/tmp/synthetic\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "(?i)cannot load"
+     ]
+    }
+   },
+   {
+    "name": "http-without-field",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\nurl = \"https://example.invalid/mcp\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-254-http-args",
+  "agent": "codex",
+  "known_issue": "chalkbadger/stay-safe#254 (comment: HTTP transport fields)",
+  "runs": [
+   {
+    "name": "http-with-args",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\nurl = \"https://example.invalid/mcp\"\nargs = [\"x\"]\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "(?i)cannot load"
+     ]
+    }
+   },
+   {
+    "name": "http-without-field",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\nurl = \"https://example.invalid/mcp\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-254-http-env",
+  "agent": "codex",
+  "known_issue": "chalkbadger/stay-safe#254 (comment: HTTP transport fields)",
+  "runs": [
+   {
+    "name": "http-with-env",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\nurl = \"https://example.invalid/mcp\"\nenv = { A = \"b\" }\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "(?i)cannot load"
+     ]
+    }
+   },
+   {
+    "name": "http-without-field",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\nurl = \"https://example.invalid/mcp\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-254-http-env_vars",
+  "agent": "codex",
+  "known_issue": "chalkbadger/stay-safe#254 (comment: HTTP transport fields)",
+  "runs": [
+   {
+    "name": "http-with-env_vars",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\nurl = \"https://example.invalid/mcp\"\nenv_vars = [\"A\"]\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "(?i)cannot load"
+     ]
+    }
+   },
+   {
+    "name": "http-without-field",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\nurl = \"https://example.invalid/mcp\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-254-negative-startup-timeout",
+  "agent": "codex",
+  "known_issue": "chalkbadger/stay-safe#254 (comment: startup_timeout_sec)",
+  "runs": [
+   {
+    "name": "startup-timeout-minus-one",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\ncommand = \"synthetic-cmd\"\nstartup_timeout_sec = -1\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "(?i)cannot load"
+     ],
+     "risks_exclude": [
+      {
+       "rule": "configured_program"
+      }
+     ]
+    }
+   },
+   {
+    "name": "startup-timeout-one",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n[mcp_servers.s]\ncommand = \"synthetic-cmd\"\nstartup_timeout_sec = 1\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-254-untrusted-approval",
+  "agent": "codex",
+  "known_issue": "chalkbadger/stay-safe#254 (comment: approval_policy untrusted)",
+  "runs": [
+   {
+    "name": "untrusted",
+    "role": "probe",
+    "files": {
+     "case.toml": "approval_policy = \"untrusted\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "(?i)cannot load"
+     ]
+    }
+   },
+   {
+    "name": "on-request",
+    "role": "control",
+    "files": {
+     "case.toml": "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\nshell_environment_policy.inherit = \"none\"\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.toml"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-claude-project-auto-unseats-user-mode",
+  "agent": "claude",
+  "known_issue": "filed upstream: Claude Code: project auto clears the built-in mode gap",
+  "runs": [
+   {
+    "name": "user-default-project-auto",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n }\n}\n",
+     "home/proj/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"auto\"\n }\n}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "risks_count": 0,
+     "gaps_match": [
+      "(?i)built-in"
+     ]
+    }
+   },
+   {
+    "name": "user-default-project-plan",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n }\n}\n",
+     "home/proj/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"plan\"\n }\n}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "risks_count": 0,
+     "gaps_count": 0,
+     "gaps_none_match": [
+      "(?i)built-in"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-claude-c3-repo-root-local-file-from-subdirectory",
+  "agent": "claude",
+  "known_issue": "filed upstream: Claude Code: local settings file missed in a git subfolder or worktree",
+  "runs": [
+   {
+    "name": "subfolder-of-git-repo-with-root-local-file",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/proj/.git/HEAD": "ref: refs/heads/main\n",
+     "home/proj/.git/config": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n",
+     "home/proj/.git/objects/.keep": "",
+     "home/proj/.git/refs/heads/.keep": "",
+     "home/proj/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}/proj/sub",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "gaps_count": 1,
+     "gaps_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   },
+   {
+    "name": "same-layout-outside-any-git-repo",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/proj/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}/proj/sub",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "gaps_none_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "reg-claude-c3-worktree-uses-main-checkout-local-file",
+  "agent": "claude",
+  "known_issue": "filed upstream: Claude Code: local settings file missed in a git subfolder or worktree",
+  "runs": [
+   {
+    "name": "worktree-with-main-checkout-local-file",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/main/.git/HEAD": "ref: refs/heads/main\n",
+     "home/main/.git/config": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n",
+     "home/main/.git/objects/.keep": "",
+     "home/main/.git/refs/heads/.keep": "",
+     "home/main/.git/worktrees/wt/HEAD": "ref: refs/heads/wt\n",
+     "home/main/.git/worktrees/wt/commondir": "../..\n",
+     "home/wt/.git": "gitdir: ../main/.git/worktrees/wt\n",
+     "home/main/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}/wt",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "gaps_count": 1,
+     "gaps_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   },
+   {
+    "name": "plain-folder-without-worktree-link",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/main/.git/HEAD": "ref: refs/heads/main\n",
+     "home/main/.git/config": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n",
+     "home/main/.git/objects/.keep": "",
+     "home/main/.git/refs/heads/.keep": "",
+     "home/main/.git/worktrees/wt/HEAD": "ref: refs/heads/wt\n",
+     "home/main/.git/worktrees/wt/commondir": "../..\n",
+     "home/main/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}/wt",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "gaps_none_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   }
+  ]
+ }
+]
