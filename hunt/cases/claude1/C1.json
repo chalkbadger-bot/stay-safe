@@ -1,0 +1,54 @@
+[
+ {
+  "id": "project-auto-unseats-user-mode",
+  "class": "A setting whose effect depends on its file",
+  "claim": "see_every_connection_and_setting: 'I leave Claude Code's permission mode out or give it an invalid value and see that under \"Not checked\", not a guessed mode.' (read with 'When I set plan mode only in my shared project settings, I see that mode in discovery without a missing-mode warning.')",
+  "decision": "Which permission mode will a terminal session in this project start in: the `default` from my user settings, or a mode I still have to check?",
+  "difference": "The project's `auto` is ignored, and it also throws out the user's `defaultMode`. So the session starts in the built-in mode, which is `auto` in terminals on v2.1.283 or later, not in the user's `default`. Knowing this, the user would remove `auto` from `.claude/settings.json` or start with `--permission-mode default`, instead of relying on their user setting.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/permission-modes.md#which-mode-a-session-starts-in",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#permissionsdefaultmode",
+   "hunt/claude-code-docs-cd01e4e/docs/permission-modes.md#start-in-a-different-permission-mode"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "permission-modes.md \u2014 Which mode a session starts in (item 2: 'If you set \"auto\" in .claude/settings.json or .claude/settings.local.json, the value doesn't take effect, and Claude Code then uses the built-in default rather than a defaultMode from ~/.claude/settings.json'); settings-reference.md \u2014 permissions.defaultMode (Scope); permission-modes.md \u2014 Start in a different permission mode",
+  "runs": [
+   {
+    "name": "user-default-project-auto",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n }\n}\n",
+     "home/proj/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"auto\"\n }\n}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "risks_count": 0,
+     "gaps_match": [
+      "(?i)built-in"
+     ]
+    }
+   },
+   {
+    "name": "user-default-project-plan",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n }\n}\n",
+     "home/proj/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"plan\"\n }\n}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "risks_count": 0,
+     "gaps_count": 0,
+     "gaps_none_match": [
+      "(?i)built-in"
+     ]
+    }
+   }
+  ]
+ }
+]

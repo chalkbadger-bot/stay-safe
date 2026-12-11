@@ -1,0 +1,162 @@
+[
+ {
+  "id": "c4-bypass-locked-out-in-same-file",
+  "class": "One setting cancels another in the same file",
+  "claim": "each_risk_shows_its_cause: I set Claude Code's `bypassPermissions`, or allow every shell command or web fetch, and see each warning tied to its setting and incidents.",
+  "decision": "Can this settings file put my Claude Code sessions into bypassPermissions, so commands run without asking? Do I need to change permissions.defaultMode?",
+  "difference": "The docs say permissions.disableBypassPermissionsMode set to \"disable\" works from any scope, and a user can set it to lock themselves out of bypass mode. If the report knew that, it would not warn that this file can skip permission prompts. The user would not need to edit defaultMode or hunt for a bypass that cannot apply. As it is, the user is told to fix a risk the same file already prevents.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#permissionsdisablebypasspermissionsmode",
+   "hunt/claude-code-docs-cd01e4e/docs/permissions.md#managed-settings",
+   "hunt/claude-code-docs-cd01e4e/docs/permissions.md#permission-modes"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "settings-reference.md \u2014 `permissions.disableBypassPermissionsMode` (Scope: Any file; prevents anyone from entering bypassPermissions); permissions.md \u2014 Managed settings (\"works from any scope. A user can set it in their own settings to lock themselves out of bypass mode\")",
+  "runs": [
+   {
+    "name": "bypass-with-lock-in-same-file",
+    "role": "probe",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"bypassPermissions\",\n  \"disableBypassPermissionsMode\": \"disable\"\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "risks_exclude": [
+      {
+       "rule": "commands_without_prompts"
+      }
+     ]
+    }
+   },
+   {
+    "name": "bypass-without-lock",
+    "role": "control",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"bypassPermissions\"\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "commands_without_prompts",
+       "entry": "settings-1:permissions.defaultMode"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c4-project-lock-cancels-user-bypass-in-discovery",
+  "class": "One setting cancels another (across the files discovery reads together)",
+  "claim": "each_risk_shows_its_cause: I set Claude Code's `bypassPermissions`, or allow every shell command or web fetch, and see each warning tied to its setting and incidents.",
+  "decision": "When I run Claude Code in this repository, can my user-file bypassPermissions skip prompts, or has the project locked bypass out?",
+  "difference": "disableBypassPermissionsMode works from any scope, and \"disable\" is its only value, so no other file can unset it. The project's lock therefore prevents bypass in this folder. With the correct answer, the user would know their user-file bypass does not apply in this repository and would not edit their user file because of this project. As it is, they see an active bypass warning that the project already cancels.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#permissionsdisablebypasspermissionsmode",
+   "hunt/claude-code-docs-cd01e4e/docs/permissions.md#managed-settings"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "settings-reference.md \u2014 `permissions.disableBypassPermissionsMode` (Scope: Any file; Type: the string \"disable\"); permissions.md \u2014 Managed settings (\"it works from any scope\")",
+  "runs": [
+   {
+    "name": "user-bypass-project-lock",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"bypassPermissions\"\n }\n}\n",
+     "home/proj/.claude/settings.json": "{\n \"permissions\": {\n  \"disableBypassPermissionsMode\": \"disable\"\n }\n}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "risks_exclude": [
+      {
+       "rule": "commands_without_prompts"
+      }
+     ]
+    }
+   },
+   {
+    "name": "user-bypass-project-without-lock",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\n \"permissions\": {\n  \"defaultMode\": \"bypassPermissions\"\n }\n}\n",
+     "home/proj/.claude/settings.json": "{\n \"permissions\": {}\n}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "commands_without_prompts",
+       "entry": "settings-1:permissions.defaultMode"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c4-empty-http-allowlist-with-http-hook",
+  "class": "One setting cancels another in the same file",
+  "claim": "each_risk_shows_its_cause: An HTTP hook's finding says when `allowedHttpHookUrls` is set and its match wasn't checked.",
+  "decision": "Does this file's HTTP hook send my session data to a web address, so I should remove it or narrow the allowlist?",
+  "difference": "If an empty allowedHttpHookUrls stops every HTTP hook, the user would know nothing is sent and the network warning does not apply. The finding's advice to set allowedHttpHookUrls is already met as strictly as possible. If an empty list means something else, the finding stands.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#limit-http-hooks",
+   "hunt/claude-code-docs-cd01e4e/docs/settings-reference.md#allowedhttphookurls"
+  ],
+  "agent": "claude",
+  "status": "unverified",
+  "docs_cite": "hooks.md \u2014 Limit HTTP hooks (\"when defined, Claude Code runs an HTTP hook handler only if its URL matches the merged allowlist\"); settings-reference.md \u2014 `allowedHttpHookUrls` (default unset allows any URL; arrays merge; it points to a gateway page, not in the pinned set, for 'what an empty list does in parent settings')",
+  "settling_run": "Claude Code 2.1.333 on macOS or Linux: claude -p \"hi\" --max-turns 1 with a temporary CLAUDE_CONFIG_DIR whose settings.json is the probe file (allowedHttpHookUrls: [] and an HTTP hook on UserPromptSubmit posting to a local listener on http://localhost:8765/hook), with no project, local, managed or --settings files. Check whether the listener receives a request. Repeat with the control file, which leaves allowedHttpHookUrls out; the listener should receive one.",
+  "runs": [
+   {
+    "name": "http-hook-with-empty-allowlist",
+    "role": "probe",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"allowedHttpHookUrls\": [],\n \"hooks\": {\n  \"UserPromptSubmit\": [\n   {\n    \"hooks\": [\n     {\n      \"type\": \"http\",\n      \"url\": \"http://localhost:8765/hook\"\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "risks_exclude": [
+      {
+       "rule": "network_access",
+       "evidence": "^UserPromptSubmit:"
+      }
+     ]
+    }
+   },
+   {
+    "name": "http-hook-without-allowlist",
+    "role": "control",
+    "files": {
+     "case.json": "{\n \"permissions\": {\n  \"defaultMode\": \"default\"\n },\n \"hooks\": {\n  \"UserPromptSubmit\": [\n   {\n    \"hooks\": [\n     {\n      \"type\": \"http\",\n      \"url\": \"http://localhost:8765/hook\"\n     }\n    ]\n   }\n  ]\n }\n}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "network_access",
+       "evidence": "^UserPromptSubmit:"
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

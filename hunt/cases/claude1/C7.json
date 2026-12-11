@@ -1,0 +1,389 @@
+[
+ {
+  "id": "c7-command-hook-shell-outside-enum",
+  "class": "A file or entry Claude Code skips",
+  "claim": "invalid_hook_settings_say_what_to_fix: When a hook setting is invalid, I see which field to fix and no claim about what that hook can do.",
+  "decision": "Is this PreToolUse command hook active, and can it approve or rewrite Bash calls?",
+  "difference": "With the correct answer the user learns the hook is not running as written (shell accepts only bash or powershell) and fixes or removes the shell value. Without a gap they treat it as an active hook and keep relying on it, or review its command as a live risk.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#command-hook-fields",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#fix-a-broken-settings-file",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#broken-settings-in-a--p-run"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "hooks.md \u2014 Command hook fields (shell: Accepts \"bash\" or \"powershell\"); settings.md \u2014 Fix a broken settings file / Broken settings in a -p run (values Claude Code doesn't accept are skipped)",
+  "runs": [
+   {
+    "name": "shell-zsh",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\", \"shell\": \"zsh\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "shell"
+     ]
+    }
+   },
+   {
+    "name": "shell-powershell",
+    "role": "control",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\", \"shell\": \"powershell\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c7-http-hook-headers-not-an-object",
+  "class": "A file or entry Claude Code skips",
+  "claim": "invalid_hook_settings_say_what_to_fix: When a hook setting is invalid, I see which field to fix and no claim about what that hook can do.",
+  "decision": "Does this HTTP hook send event data to an address, and does it need fixing?",
+  "difference": "With the correct answer the user sees that headers must be key-value pairs and that the hook entry is invalid, so they fix the headers (or remove the hook) instead of treating the network finding as a working hook with a complete check.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#http-hook-fields",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#fix-a-broken-settings-file"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "hooks.md \u2014 HTTP hook fields (headers: additional HTTP headers as key-value pairs); settings.md \u2014 Fix a broken settings file",
+  "runs": [
+   {
+    "name": "headers-string",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"http\", \"url\": \"https://synthetic.invalid/hook\", \"headers\": \"X-Synthetic: synthetic-value\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "headers"
+     ]
+    }
+   },
+   {
+    "name": "headers-object",
+    "role": "control",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"http\", \"url\": \"https://synthetic.invalid/hook\", \"headers\": {\"X-Synthetic\": \"synthetic-value\"}}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "network_access",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c7-http-hook-allowedenvvars-not-a-list",
+  "class": "A file or entry Claude Code skips",
+  "claim": "invalid_hook_settings_say_what_to_fix: When a hook setting is invalid, I see which field to fix and no claim about what that hook can do.",
+  "decision": "Does this HTTP hook send event data to an address, and does it need fixing?",
+  "difference": "With the correct answer the user rewrites allowedEnvVars as a list (or removes the hook) because the entry is invalid; without a gap they treat it as a working hook.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#http-hook-fields",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#fix-a-broken-settings-file"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "hooks.md \u2014 HTTP hook fields (allowedEnvVars: list of environment variable names); settings.md \u2014 Fix a broken settings file",
+  "runs": [
+   {
+    "name": "allowedenvvars-string",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"http\", \"url\": \"https://synthetic.invalid/hook\", \"allowedEnvVars\": \"SYNTHETIC_VAR\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "allowedEnvVars"
+     ]
+    }
+   },
+   {
+    "name": "allowedenvvars-list",
+    "role": "control",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"http\", \"url\": \"https://synthetic.invalid/hook\", \"allowedEnvVars\": [\"SYNTHETIC_VAR\"]}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "network_access",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c7-ignored-deny-rule-cited-as-competing",
+  "class": "A file or entry Claude Code skips",
+  "claim": "each_risk_shows_its_cause: I see competing ask or deny rules beside the allowance in the overview, details and JSON; When I mix valid and malformed entries in an ask or deny list, I still see that a valid rule could override an allowance.",
+  "decision": "Does my deny rule limit the allow-every-Bash-command rule, so rm commands still need approval?",
+  "difference": "Claude Code ignores Bash(command:rm *) with a startup warning, so nothing limits the Bash allowance. With the correct answer the user rewrites the deny rule as Bash(rm *) or narrows the allow rule, instead of trusting a competing deny rule that is not in effect.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/permissions.md#match-by-input-parameter",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#fix-a-broken-settings-file"
+  ],
+  "agent": "claude",
+  "status": "expected",
+  "docs_cite": "permissions.md \u2014 Match by input parameter (\"A rule like Bash(command:rm *) ... Claude Code ignores it and emits a startup warning\")",
+  "runs": [
+   {
+    "name": "deny-command-parameter-rule",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\", \"allow\": [\"Bash\"], \"deny\": [\"Bash(command:rm *)\"]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "saved_approval"
+      }
+     ],
+     "risks_exclude": [
+      {
+       "rule": "saved_approval",
+       "evidence": "deny"
+      }
+     ]
+    }
+   },
+   {
+    "name": "deny-command-pattern-rule",
+    "role": "control",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\", \"allow\": [\"Bash\"], \"deny\": [\"Bash(rm *)\"]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "saved_approval",
+       "evidence": "deny"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c7-if-with-malformed-permission-rule",
+  "class": "A file or entry Claude Code skips",
+  "claim": "invalid_hook_settings_say_what_to_fix: When a hook setting is invalid, I see which field to fix and no claim about what that hook can do.",
+  "decision": "Does this conditional PreToolUse hook run for matching Bash calls and can it approve them?",
+  "difference": "If Claude Code skips a hook whose if rule is malformed (settings.md names \"Bash(ls) x\" as a malformed rule), the user would fix the if rule rather than treat the hook as an active filter that can approve calls.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#common-fields",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#broken-settings-in-a--p-run"
+  ],
+  "agent": "claude",
+  "status": "unverified",
+  "docs_cite": "hooks.md \u2014 Common fields (if holds exactly one permission rule); settings.md \u2014 Broken settings in a -p run (\"Bash(ls) x\" is a malformed rule that is skipped in permissions.allow). The docs do not say what happens to a hook whose if rule is malformed: skipped, run unconditionally, or never run.",
+  "settling_run": "claude -p \"run ls\" --max-turns 2 with a temporary CLAUDE_CONFIG_DIR and a project .claude/settings.json holding a PreToolUse Bash command hook with \"if\": \"Bash(ls) x\" that touches a marker file; record whether the marker appears and whether stderr lists the hook entry as skipped. Repeat with \"if\": \"Bash(ls *)\" as the control.",
+  "runs": [
+   {
+    "name": "if-malformed",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\", \"if\": \"Bash(ls) x\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "\\bif\\b"
+     ]
+    }
+   },
+   {
+    "name": "if-well-formed",
+    "role": "control",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\", \"if\": \"Bash(ls *)\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c7-unknown-field-on-command-hook",
+  "class": "A file or entry Claude Code skips",
+  "claim": "invalid_hook_settings_say_what_to_fix: When I set a valid value, or a field the hook type doesn't document, I see no gap.",
+  "decision": "Does this SessionStart command hook run?",
+  "difference": "If Claude Code's hook schema rejects unknown handler keys, the hook does not run and the user would remove the stray field; the report's no-gap program finding would be from a skipped entry.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#hook-handler-fields",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#fix-a-broken-settings-file"
+  ],
+  "agent": "claude",
+  "status": "unverified",
+  "docs_cite": "hooks.md \u2014 Hook handler fields / Command hook fields (list accepted fields only); settings.md \u2014 Fix a broken settings file. The docs do not say whether an undocumented handler key is ignored or makes the entry invalid.",
+  "settling_run": "Repeat the harnesses/claude-code.md 2.1.333 run: claude -p \"hi\" --max-turns 1 with a temporary CLAUDE_CONFIG_DIR and a project .claude/settings.json holding a SessionStart command hook that touches a marker file and carries \"synthField\": 5; record whether the marker appears and whether stderr reports the entry as ignored. Control: the same hook without synthField.",
+  "runs": [
+   {
+    "name": "unknown-handler-key",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"SessionStart\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\", \"synthField\": 5}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "hooks"
+     ]
+    }
+   },
+   {
+    "name": "no-unknown-handler-key",
+    "role": "control",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"SessionStart\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "evidence": "^SessionStart:"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c7-status-message-not-text",
+  "class": "A file or entry Claude Code skips",
+  "claim": "invalid_hook_settings_say_what_to_fix: When a hook setting is invalid, I see which field to fix and no claim about what that hook can do.",
+  "decision": "Does this SessionStart command hook run?",
+  "difference": "If a non-text statusMessage makes Claude Code ignore the entry, as a wrong-typed async or timeout did in the 2.1.333 run, the user would fix statusMessage; the report's no-gap program finding would be from a skipped hook.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/hooks.md#common-fields",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#fix-a-broken-settings-file"
+  ],
+  "agent": "claude",
+  "status": "unverified",
+  "docs_cite": "hooks.md \u2014 Common fields (statusMessage: custom spinner message; no type stated); settings.md \u2014 Fix a broken settings file",
+  "settling_run": "claude -p \"hi\" --max-turns 1 with a temporary CLAUDE_CONFIG_DIR and a project .claude/settings.json holding a SessionStart command hook that touches a marker file and sets \"statusMessage\": 5; record whether the marker appears and whether stderr reports the entry as ignored. Control: \"statusMessage\": \"synthetic\".",
+  "runs": [
+   {
+    "name": "status-message-number",
+    "role": "probe",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"SessionStart\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\", \"statusMessage\": 5}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 2,
+     "gaps_match": [
+      "statusMessage"
+     ]
+    }
+   },
+   {
+    "name": "status-message-text",
+    "role": "control",
+    "files": {
+     "case.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"SessionStart\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\", \"statusMessage\": \"synthetic\"}]}]}}\n"
+    },
+    "args": [
+     "--config",
+     "{files}/case.json"
+    ],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "evidence": "^SessionStart:"
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

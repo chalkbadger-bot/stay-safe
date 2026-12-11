@@ -1,0 +1,361 @@
+[
+ {
+  "id": "c3-repo-root-local-file-from-subdirectory",
+  "agent": "claude",
+  "class": "A file Claude Code reads that discovery misses with no gap",
+  "claim": "check_every_installed_agent: When I run default discovery in a project with only `.claude/settings.local.json`, I see that the file was left unread.",
+  "decision": "I run stay-safe from a subfolder of my repository, where I usually start Claude Code. A clean report with exit 0 tells me nothing else in this project can approve commands for Claude Code.",
+  "difference": "Claude Code v2.1.211 and later reads .claude/settings.local.json at the repository root when started in a subfolder. Here that file allows every Bash command. With the correct answer the report has a gap and exits 2, and I would open the root local file and remove or narrow the rule. Today I would trust a report that silently skipped it.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#where-claude-code-keeps-the-local-file-in-a-git-repository",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#settings-precedence"
+  ],
+  "status": "expected",
+  "docs_cite": "settings.md \u2014 Where Claude Code keeps the local file in a git repository (\"If you start Claude Code in a subdirectory of a git repository, it reads and writes that file at the repository root\")",
+  "runs": [
+   {
+    "name": "subfolder-of-git-repo-with-root-local-file",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/proj/.git/HEAD": "ref: refs/heads/main\n",
+     "home/proj/.git/config": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n",
+     "home/proj/.git/objects/.keep": "",
+     "home/proj/.git/refs/heads/.keep": "",
+     "home/proj/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}/proj/sub",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "gaps_count": 1,
+     "gaps_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   },
+   {
+    "name": "same-layout-outside-any-git-repo",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/proj/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}/proj/sub",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "gaps_none_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c3-worktree-uses-main-checkout-local-file",
+  "agent": "claude",
+  "class": "A file Claude Code reads that discovery misses with no gap",
+  "claim": "check_every_installed_agent: When I run default discovery in a project with only `.claude/settings.local.json`, I see that the file was left unread.",
+  "decision": "I run stay-safe at the root of a git worktree where I start Claude Code. I want to know whether a clean report means no unread local settings apply here.",
+  "difference": "In a worktree, Claude Code uses the main checkout's .claude/settings.local.json, which here allows every Bash command. With the correct answer I would see a gap with exit 2 and review the main checkout's local file. Today the report is clean with exit 0.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#where-claude-code-keeps-the-local-file-in-a-git-repository"
+  ],
+  "status": "expected",
+  "docs_cite": "settings.md \u2014 Where Claude Code keeps the local file in a git repository (\"In a worktree, it uses the file at the main checkout's root.\")",
+  "runs": [
+   {
+    "name": "worktree-with-main-checkout-local-file",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/main/.git/HEAD": "ref: refs/heads/main\n",
+     "home/main/.git/config": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n",
+     "home/main/.git/objects/.keep": "",
+     "home/main/.git/refs/heads/.keep": "",
+     "home/main/.git/worktrees/wt/HEAD": "ref: refs/heads/wt\n",
+     "home/main/.git/worktrees/wt/commondir": "../..\n",
+     "home/wt/.git": "gitdir: ../main/.git/worktrees/wt\n",
+     "home/main/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}/wt",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "gaps_count": 1,
+     "gaps_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   },
+   {
+    "name": "plain-folder-without-worktree-link",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/main/.git/HEAD": "ref: refs/heads/main\n",
+     "home/main/.git/config": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n",
+     "home/main/.git/objects/.keep": "",
+     "home/main/.git/refs/heads/.keep": "",
+     "home/main/.git/worktrees/wt/HEAD": "ref: refs/heads/wt\n",
+     "home/main/.git/worktrees/wt/commondir": "../..\n",
+     "home/main/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}/wt",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "gaps_none_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c3-home-repo-root-keeps-local-file-in-start-folder",
+  "agent": "claude",
+  "class": "A file discovery could count that Claude Code would not read",
+  "claim": "check_every_installed_agent: When I run default discovery in a project with only `.claude/settings.local.json`, I see that the file was left unread.",
+  "decision": "My home folder is a git repository (dotfiles) and I start Claude Code in a project under it. Does ~/.claude/settings.local.json apply there?",
+  "difference": "none if the report is right. Claude Code keeps the local file with the start folder's .claude when the repository root is the home folder, and reads ~/.claude/settings.local.json only in sessions started in the home folder. A gap in the probe would send me to review a file that doesn't apply in this project. This case guards against a fix for the repository-root cases that goes too far.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#where-claude-code-keeps-the-local-file-in-a-git-repository",
+   "hunt/claude-code-docs-cd01e4e/docs/permissions.md#when-your-local-settings-file-needs-trust"
+  ],
+  "status": "expected",
+  "docs_cite": "settings.md \u2014 Where Claude Code keeps the local file in a git repository (\"when the repository root is your home directory\"); permissions.md \u2014 When your local settings file needs trust (note: \"reads it only in sessions you start in your home directory itself\")",
+  "runs": [
+   {
+    "name": "subfolder-of-home-repo",
+    "role": "probe",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/.git/HEAD": "ref: refs/heads/main\n",
+     "home/.git/config": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n",
+     "home/.git/objects/.keep": "",
+     "home/.git/refs/heads/.keep": "",
+     "home/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}/proj/sub",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "gaps_none_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   },
+   {
+    "name": "started-in-home-folder",
+    "role": "control",
+    "files": {
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/.git/HEAD": "ref: refs/heads/main\n",
+     "home/.git/config": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n",
+     "home/.git/objects/.keep": "",
+     "home/.git/refs/heads/.keep": "",
+     "home/.claude/settings.local.json": "{\"permissions\": {\"allow\": [\"Bash\"]}}\n"
+    },
+    "cwd": "{home}",
+    "args": [],
+    "expect": {
+     "exit": 2,
+     "gaps_count": 1,
+     "gaps_match": [
+      "settings\\.local\\.json"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c3-home-folder-is-project-when-config-dir-moved",
+  "agent": "claude",
+  "class": "A file discovery counts in the wrong layer",
+  "claim": "see_every_connection_and_setting: I run stay-safe in a project folder and see its `.claude/settings.json` read once beside my user settings.",
+  "decision": "I moved my Claude Code folder with CLAUDE_CONFIG_DIR and start sessions in my home folder. Does the hook left in ~/.claude/settings.json still run, and from which file?",
+  "difference": "Claude Code reads .claude/settings.json in the session's working folder as shared project settings. With the config folder moved, ~/.claude/settings.json is that project file for home-folder sessions. The hook runs, and I would remove it from the old file, not from my moved user settings.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#settings-files-and-who-they-affect",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#find-or-create-your-settings-files",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#where-claude-code-keeps-the-local-file-in-a-git-repository"
+  ],
+  "status": "expected",
+  "docs_cite": "settings.md \u2014 Settings files and who they affect (bare .claude is the project's folder); Find or create your settings files (note: CLAUDE_CONFIG_DIR moves your settings); Where Claude Code keeps the local file in a git repository (\"reads the shared .claude/settings.json from the session's primary working directory\")",
+  "runs": [
+   {
+    "name": "config-dir-elsewhere-start-in-home",
+    "role": "probe",
+    "files": {
+     "home/cfg/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\"}]}]}}\n"
+    },
+    "env": {
+     "CLAUDE_CONFIG_DIR": "{home}/cfg"
+    },
+    "cwd": "{home}",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_count": 1,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-2:hooks",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   },
+   {
+    "name": "default-config-dir-start-in-home",
+    "role": "control",
+    "files": {
+     "home/cfg/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\"}]}]}}\n"
+    },
+    "cwd": "{home}",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_count": 1,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:hooks",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c3-config-dir-hides-old-user-file",
+  "agent": "claude",
+  "class": "A file discovery could count that Claude Code would not read",
+  "claim": "check_every_installed_agent: I set `CLAUDE_CONFIG_DIR` and see the settings in that folder.",
+  "decision": "I set CLAUDE_CONFIG_DIR to a new folder and work in a project. Does a hook left in the old ~/.claude/settings.json still run in that project?",
+  "difference": "none if the report is right. Claude Code keeps user settings in the CLAUDE_CONFIG_DIR folder instead, so the old file's hook doesn't run in a project folder. A finding would send me to remove a hook that doesn't apply there.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#find-or-create-your-settings-files",
+   "hunt/claude-code-docs-cd01e4e/docs/permissions.md#when-your-local-settings-file-needs-trust"
+  ],
+  "status": "expected",
+  "docs_cite": "settings.md \u2014 Find or create your settings files (note: \"set CLAUDE_CONFIG_DIR; Claude Code then stores your settings ... there instead\"); permissions.md \u2014 When your local settings file needs trust (note: user settings are $CLAUDE_CONFIG_DIR/settings.json when set)",
+  "runs": [
+   {
+    "name": "config-dir-set-old-user-file-has-hook",
+    "role": "probe",
+    "files": {
+     "home/cfg/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\"}]}]}}\n"
+    },
+    "env": {
+     "CLAUDE_CONFIG_DIR": "{home}/cfg"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_count": 0,
+     "risks_exclude": [
+      {
+       "rule": "configured_program"
+      }
+     ]
+    }
+   },
+   {
+    "name": "config-dir-unset",
+    "role": "control",
+    "files": {
+     "home/cfg/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"synthetic-cmd\"}]}]}}\n"
+    },
+    "cwd": "{home}/proj",
+    "args": [],
+    "expect": {
+     "exit": 0,
+     "gaps_count": 0,
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:hooks",
+       "evidence": "^PreToolUse:"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "c3-home-project-file-cannot-set-launcher",
+  "agent": "claude",
+  "class": "A file discovery counts in the wrong layer",
+  "claim": "see_every_connection_and_setting: When I set `processWrapper` in my user settings, I see the launcher listed with the command text withheld. When I set `processWrapper` in my project settings, I see that Claude Code ignores it.",
+  "decision": "My CLAUDE_CONFIG_DIR points elsewhere and I start Claude Code in my home folder. Does the launcher in the old ~/.claude/settings.json wrap Claude Code's processes?",
+  "difference": "For a home-folder session with the config folder moved, ~/.claude/settings.json is the shared project file. Claude Code never reads processWrapper from that file. Without the correct answer I might think the corporate launcher is in force and skip putting it in my real user settings or managed settings.",
+  "source": [
+   "hunt/claude-code-docs-cd01e4e/docs/corporate-launcher.md#set-up-the-launcher",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#where-claude-code-keeps-the-local-file-in-a-git-repository",
+   "hunt/claude-code-docs-cd01e4e/docs/settings.md#find-or-create-your-settings-files"
+  ],
+  "status": "expected",
+  "docs_cite": "corporate-launcher.md \u2014 Set up the launcher (step 2: \"never reads the processWrapper key from those files\" for .claude/settings.json); settings.md \u2014 Where Claude Code keeps the local file in a git repository (project file read from the primary working directory)",
+  "runs": [
+   {
+    "name": "launcher-in-home-project-file",
+    "role": "probe",
+    "files": {
+     "home/cfg/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"processWrapper\": \"/opt/synthetic/launcher\"}\n"
+    },
+    "env": {
+     "CLAUDE_CONFIG_DIR": "{home}/cfg"
+    },
+    "cwd": "{home}",
+    "args": [],
+    "expect": {
+     "risks_exclude": [
+      {
+       "rule": "configured_program"
+      }
+     ],
+     "absent": [
+      "/opt/synthetic/launcher"
+     ]
+    }
+   },
+   {
+    "name": "launcher-in-user-file",
+    "role": "control",
+    "files": {
+     "home/cfg/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}}\n",
+     "home/.claude/settings.json": "{\"permissions\": {\"defaultMode\": \"default\"}, \"processWrapper\": \"/opt/synthetic/launcher\"}\n"
+    },
+    "cwd": "{home}",
+    "args": [],
+    "expect": {
+     "risks_include": [
+      {
+       "rule": "configured_program",
+       "entry": "settings-1:processWrapper"
+      }
+     ],
+     "absent": [
+      "/opt/synthetic/launcher"
+     ]
+    }
+   }
+  ]
+ }
+]
